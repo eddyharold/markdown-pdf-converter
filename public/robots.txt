@@ -1,0 +1,10 @@
+# robots.txt for MD to PDF
+
+User-agent: *
+Allow: /
+
+# Sitemap (update with your domain)
+Sitemap: https://md-to-pdf.app/sitemap.xml
+
+# Crawl-delay for politeness
+Crawl-delay: 1

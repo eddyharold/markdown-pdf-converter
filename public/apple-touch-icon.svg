@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180" fill="none">
+  <!-- Document/PDF shape -->
+  <rect x="34" y="22" width="112" height="136" rx="12" fill="#3b82f6" />
+
+  <!-- Folded corner -->
+  <path d="M118 22 L146 50 L118 50 Z" fill="#1e40af" />
+
+  <!-- Markdown "M" symbol -->
+  <path d="M62 62 L62 118 M62 62 L90 94 L118 62 M118 62 L118 118"
+        stroke="white"
+        stroke-width="10"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        fill="none" />
+</svg>
