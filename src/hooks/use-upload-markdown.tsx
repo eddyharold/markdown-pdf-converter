@@ -1,6 +1,6 @@
+import type { PDFSettings } from "@/types/pdf";
 import { useCallback, useRef } from "react";
 import { toast } from "sonner";
-import type { PDFSettings } from "@/providers/markdown-pdf-provider";
 
 type ReturnALoadedFile = {
   markdown: string;

@@ -1,7 +1,7 @@
 {
-  "name": "markdown-pdf-converter",
+  "name": "md-to-pdf",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
