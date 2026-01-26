@@ -1,13 +1,10 @@
-import { Eye, Loader2 } from "lucide-react";
+import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Kbd } from "@/components/ui/kbd";
-
-const PDFDocumentPreview = lazy(() =>
-  import("../pdf/pdf-document-preview").then((mod) => ({ default: mod.PDFDocumentPreview }))
-);
+import { PDFDocumentPreview } from "../pdf/pdf-document-preview";
 
 export function PDFPreviewAction() {
   const { canExport } = useMarkdownPDF();
@@ -44,17 +41,7 @@ export function PDFPreviewAction() {
         Preview PDF <Kbd>Ctrl + P</Kbd>
       </Button>
 
-      {previewPDF && (
-        <Suspense
-          fallback={
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80">
-              <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
-          }
-        >
-          <PDFDocumentPreview open={previewPDF} onOpenChange={setPreviewPDF} />
-        </Suspense>
-      )}
+      <PDFDocumentPreview open={previewPDF} onOpenChange={setPreviewPDF} />
     </>
   );
 }

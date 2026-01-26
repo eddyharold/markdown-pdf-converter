@@ -8,6 +8,12 @@ interface PDFParserOptions {
   renderer: PDFRenderer;
 }
 
+interface Section {
+  headingToken: Tokens.Heading | null;
+  content: Token[];
+  children: Section[];
+}
+
 class PDFParser {
   renderer: PDFRenderer;
 
@@ -15,18 +21,78 @@ class PDFParser {
     this.renderer = options.renderer;
   }
 
+  /**
+   * Groups tokens into a hierarchical section structure based on heading levels.
+   * This enables proper nested bookmarks in the PDF outline.
+   */
+  private groupIntoSections(tokens: Token[]): Section[] {
+    const root: Section = { headingToken: null, content: [], children: [] };
+    const stack: { section: Section; level: number }[] = [{ section: root, level: 0 }];
+
+    for (const token of tokens) {
+      if (token.type === "heading") {
+        const headingToken = token as Tokens.Heading;
+        const level = headingToken.depth;
+
+        const newSection: Section = {
+          headingToken,
+          content: [],
+          children: [],
+        };
+
+        while (stack.length > 1 && stack[stack.length - 1].level >= level) {
+          stack.pop();
+        }
+
+        stack[stack.length - 1].section.children.push(newSection);
+
+        stack.push({ section: newSection, level });
+      } else {
+        stack[stack.length - 1].section.content.push(token);
+      }
+    }
+
+    return root.children.length > 0 ? root.children : [{ headingToken: null, content: tokens, children: [] }];
+  }
+
+  /**
+   * Renders a section and its children recursively.
+   * Wraps sections in bookmark containers to establish hierarchy.
+   */
+  private renderSection(section: Section): ReactNode {
+    const contentNodes = this.parseTokens(section.content);
+    const childNodes = section.children.map((child) => this.renderSection(child));
+
+    if (section.headingToken) {
+      const level = section.headingToken.depth as HeadingLevels;
+      const headingContent = this.parseInline(section.headingToken.tokens);
+      return this.renderer.section(headingContent, level, [...contentNodes, ...childNodes]);
+    }
+
+    // No heading - just return content and children
+    return [...contentNodes, ...childNodes];
+  }
+
   parse(tokens: Token[]): ReactNode[] {
     this.renderer.elIdList.push(0);
-    const result = tokens.map((token) => {
+
+    // Group tokens into hierarchical sections for proper bookmark nesting
+    const sections = this.groupIntoSections(tokens);
+    const result = sections.map((section) => this.renderSection(section));
+
+    this.renderer.elIdList.pop();
+    return result.flat();
+  }
+
+  /**
+   * Parses an array of tokens without section grouping.
+   * Used for content within sections.
+   */
+  private parseTokens(tokens: Token[]): ReactNode[] {
+    return tokens.map((token) => {
       switch (token.type) {
         case "space": {
           return null;
-        }
-
-        case "heading": {
-          const headingToken = token as Tokens.Heading;
-          const level = headingToken.depth as HeadingLevels;
-          return this.renderer.heading(this.parseInline(headingToken.tokens), level);
         }
 
         case "paragraph": {
@@ -50,22 +116,27 @@ class PDFParser {
 
           this.renderer.elIdList.push(0);
           const children = listToken.items.map((item) => {
-            const textContent: ReactNode[] = [];
-            const nestedLists: ReactNode[] = [];
+            const inlineContent: ReactNode[] = [];
+            const blockContent: ReactNode[] = [];
 
             if (item.task) {
-              textContent.push(this.renderer.checkbox(item.checked ?? false));
+              inlineContent.push(this.renderer.checkbox(item.checked ?? false));
             }
 
             for (const itemToken of item.tokens) {
-              if (itemToken.type === "list") {
-                nestedLists.push(this.parse([itemToken]));
+              // Block-level elements that need their own View container
+              if (itemToken.type === "list" || itemToken.type === "code" || itemToken.type === "table") {
+                blockContent.push(...this.parse([itemToken]));
+              } else if (itemToken.type === "paragraph") {
+                // Paragraphs contain inline tokens
+                const paragraphToken = itemToken as Tokens.Paragraph;
+                inlineContent.push(...this.parseInline(paragraphToken.tokens));
               } else {
-                textContent.push(...this.parse([itemToken]));
+                inlineContent.push(...this.parse([itemToken]));
               }
             }
 
-            return this.renderer.listItem(textContent, nestedLists);
+            return this.renderer.listItem(inlineContent, blockContent);
           });
           this.renderer.elIdList.pop();
 
@@ -74,7 +145,7 @@ class PDFParser {
 
         case "code": {
           const codeToken = token as Tokens.Code;
-          return this.renderer.code(unescape(codeToken.text));
+          return this.renderer.code(unescape(codeToken.text), codeToken.lang);
         }
 
         case "html": {
@@ -126,8 +197,6 @@ class PDFParser {
         }
       }
     });
-    this.renderer.elIdList.pop();
-    return result;
   }
 
   parseInline(tokens: Token[] = []): ReactNode[] {

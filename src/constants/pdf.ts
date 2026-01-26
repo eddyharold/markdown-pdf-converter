@@ -1,4 +1,31 @@
-import type { PDFSettings, PDFStyle, PDFThemeName } from "@/types/pdf";
+import type { PDFSettings, PDFStyle, PDFThemeName, SyntaxTheme } from "@/types/pdf";
+
+// Single syntax highlighting color palette (One Dark inspired)
+// Used consistently across all PDF themes for code blocks
+export const SYNTAX_THEME: SyntaxTheme = {
+  comment: "#6a737d",
+  keyword: "#c678dd",
+  string: "#98c379",
+  number: "#d19a66",
+  function: "#61afef",
+  operator: "#56b6c2",
+  variable: "#e06c75",
+  punctuation: "#abb2bf",
+  "class-name": "#e5c07b",
+  builtin: "#61afef",
+  boolean: "#d19a66",
+  property: "#e06c75",
+  tag: "#e06c75",
+  "attr-name": "#d19a66",
+  "attr-value": "#98c379",
+  selector: "#c678dd",
+  regex: "#98c379",
+  important: "#c678dd",
+  shebang: "#6a737d",
+  "shell-symbol": "#98c379",
+  environment: "#e5c07b",
+  default: "#e2e8f0",
+};
 
 export const DEFAULT_SETTINGS: PDFSettings = {
   fileName: "markdown-pdf-document",

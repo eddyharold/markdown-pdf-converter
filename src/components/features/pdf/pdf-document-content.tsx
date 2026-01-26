@@ -2,22 +2,24 @@ import { Page, View } from "@react-pdf/renderer";
 import type { Token } from "marked";
 import PDFRenderer from "@/lib/pdf-renderer";
 import PDFParser from "@/lib/pdf-parser";
-import type { BookmarkSettings, PDFThemeStyle } from "@/types/pdf";
+import { PDF_THEME, SYNTAX_THEME } from "@/constants/pdf";
+import type { PDFSettings } from "@/types/pdf";
 
 interface PDFDocumentContentProps {
   tokens: Token[];
-  styles: PDFThemeStyle;
   enablePageBreaks?: boolean;
-  bookmark?: BookmarkSettings;
+  settings?: PDFSettings;
 }
 
-export const PDFDocumentContent = ({ tokens, styles, enablePageBreaks = true, bookmark }: PDFDocumentContentProps) => {
-  const renderer = new PDFRenderer({ styles, bookmark });
+export const PDFDocumentContent = ({ tokens, enablePageBreaks = true, settings }: PDFDocumentContentProps) => {
+  const themeStyles = PDF_THEME[settings?.theme || "modern"];
+
+  const renderer = new PDFRenderer({ styles: themeStyles, bookmark: settings?.bookmark, syntaxTheme: SYNTAX_THEME });
   const parser = new PDFParser({ renderer });
 
   if (!enablePageBreaks) {
     return (
-      <Page size="A4" wrap style={styles.page}>
+      <Page size="A4" wrap style={themeStyles.page}>
         <View>{parser.parse(tokens)}</View>
       </Page>
     );
@@ -44,7 +46,7 @@ export const PDFDocumentContent = ({ tokens, styles, enablePageBreaks = true, bo
   return (
     <>
       {pages.map((pageTokens, index) => (
-        <Page key={`page-${index}`} wrap size="A4" style={styles.page}>
+        <Page key={`page-${index}`} wrap size="A4" style={themeStyles.page}>
           {parser.parse(pageTokens)}
         </Page>
       ))}

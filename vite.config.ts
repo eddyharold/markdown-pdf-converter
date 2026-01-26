@@ -13,14 +13,18 @@ export default defineConfig({
     }),
     tailwindcss(),
   ],
+  worker: {
+    format: "es",
+    plugins: () => [
+      // Don't include React plugin in workers to avoid @react-refresh issues
+    ],
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
   },
   build: {
-    // @react-pdf/renderer is ~1.5MB minified - this is unavoidable for PDF generation
-    // The library is lazy-loaded so it doesn't affect initial page load
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {

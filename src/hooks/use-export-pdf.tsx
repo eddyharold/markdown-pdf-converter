@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
-import { pdf } from "@react-pdf/renderer";
 import { toast } from "sonner";
-import { PDFDocument } from "@/components/features/pdf/pdf-document";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
+import {pdf} from "@react-pdf/renderer";
+import {PDFDocument} from "@/components/features/pdf/pdf-document.tsx";
 
 interface UsePDFDownloadOptions {
   onSuccess?: () => void;
