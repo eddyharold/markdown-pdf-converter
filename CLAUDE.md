@@ -1,58 +1,87 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## Build & Development Commands
 
-## Project Overview
+```bash
+npm run dev        # Start dev server (Vite)
+npm run build      # TypeScript check + production build
+npm run lint       # ESLint
+npm run preview    # Preview production build
+```
 
-A React-based web application that converts Markdown to PDF documents. Users write or upload Markdown content in a split-pane editor, preview the rendered output, and export to PDF with customizable themes and settings.
+No test runner is configured. Do not attempt to run tests.
 
-## Common Commands
+## Architecture Overview
 
-- `npm run dev` - Start development server with Vite
-- `npm run build` - TypeScript compilation + Vite production build
-- `npm run lint` - Run ESLint
-- `npm run preview` - Preview production build locally
+**Markdown PDF Converter** is a React 19 client-side SPA that converts Markdown to PDF. Users write or upload Markdown in a split-pane editor, preview the rendered output, and export to PDF with customizable themes.
 
-## Architecture
+### Tech Stack
 
-### Core Data Flow
+- **React 19** with React Compiler enabled, **Vite 7**, TypeScript (strict)
+- **Tailwind CSS v4** (PostCSS plugin), class-based dark mode via custom `useTheme()` hook
+- **UI**: Shadcn/ui — Radix UI primitives + Tailwind in `src/components/ui/` (new-york style). Class merging via `cn()` (`clsx` + `tailwind-merge`).
+- **PDF**: `@react-pdf/renderer` + `@ag-media/react-pdf-table` for tables
+- **Markdown**: `marked` for parsing to AST. Live HTML preview via `marked.parse()`, separate from PDF rendering.
+- **Worker**: Comlink for Web Worker communication
+- **Syntax highlighting**: highlight.js (21 languages) in PDF code blocks
+- **Hyphenation**: `hyphen` library with US English patterns for PDF text wrapping
+- **Notifications**: Sonner for toast notifications (success/error feedback)
 
-1. **MarkdownPDFProvider** (`src/providers/markdown-pdf-provider.tsx`) - Central state management via React Context. Holds markdown content, PDF settings (theme, bookmarks, metadata), and provides update methods.
+### Path Alias
 
-2. **Markdown Parsing** - Uses `marked` library to tokenize markdown into AST.
+`@/*` maps to `./src/*`
 
-3. **PDF Generation Pipeline**:
-   - `PDFParser` (`src/lib/pdf-parser.tsx`) - Walks the marked token tree and delegates rendering
-   - `PDFRenderer` (`src/lib/pdf-renderer.tsx`) - Converts tokens to `@react-pdf/renderer` components
-   - `PDFDocument` (`src/components/features/pdf/pdf-document.tsx`) - Assembles the final PDF document
+### PDF Generation Pipeline
 
-4. **Web Worker** (`src/workers/pdf.worker.tsx`) - PDF rendering runs off the main thread via Comlink. The `usePDFWorker` hook provides `renderToBlob` and `renderToUrl` methods.
+Markdown → `marked` AST → `PDFParser` → `PDFRenderer` → `@react-pdf/renderer` components → PDF blob (in Web Worker)
 
-### Key Patterns
+- **State**: `MarkdownPDFProvider` (`src/providers/markdown-pdf-provider.tsx`) — React Context holding markdown content, theme, bookmarks, metadata.
+- **Parser**: `src/lib/pdf-parser.tsx` — walks marked token tree, delegates to renderer.
+- **Renderer**: `src/lib/pdf-renderer.tsx` — converts tokens to react-pdf components.
+- **Document**: `src/components/features/pdf/pdf-document.tsx` — assembles final PDF.
+- **Worker**: `src/workers/pdf.worker.tsx` — off-main-thread rendering via Comlink. Hook: `usePDFWorker` (`renderToBlob`, `renderToUrl`).
 
-- **Theme System**: Three PDF themes (modern, classic, minimal) defined in `src/constants/pdf.ts`. Each theme provides complete styling for all PDF elements.
+### Key Directories (`src/`)
 
-- **Page Breaks**: Custom `~~~` horizontal rule syntax triggers manual page breaks in the PDF output.
+| Directory              | Purpose                                                      |
+| ---------------------- | ------------------------------------------------------------ |
+| `components/ui/`       | Shadcn/ui primitives (button, dialog, etc.)                  |
+| `components/features/` | Feature-specific components (actions, markdown, pdf, settings)|
+| `hooks/`               | Custom hooks for PDF export, file upload, theme, worker      |
+| `lib/`                 | PDF parser and renderer                                      |
+| `providers/`           | React context providers (markdown-pdf state)                 |
+| `constants/`           | PDF themes, app config                                       |
+| `workers/`             | Web Worker for PDF rendering                                 |
 
-- **Bookmarks**: Configurable heading levels (1-6) can be added to PDF outline/bookmarks.
+### Code Splitting
 
-- **Font Registration**: Uses CDN-hosted Open Sans and DejaVu Sans Mono fonts registered with `@react-pdf/renderer`.
+Vite `manualChunks` splits react-vendor, react-pdf, and radix-ui into separate bundles. `chunkSizeWarningLimit` set to 1600.
 
-### Component Organization
+## Key Conventions
 
-- `src/components/ui/` - shadcn/ui components (Radix UI primitives with Tailwind)
-- `src/components/features/` - Feature-specific components organized by domain (actions, markdown, pdf, settings)
-- `src/hooks/` - Custom hooks for PDF export, file upload, theme, and worker management
+- **Themes**: Three PDF themes (modern, classic, minimal) defined in `src/constants/pdf.ts`. Each provides complete styling for all PDF elements.
+- **Page breaks**: `~~~` horizontal rule syntax triggers manual page breaks in PDF output.
+- **Bookmarks**: Configurable heading levels (1-6) added to PDF outline/bookmarks.
+- **Fonts**: CDN-hosted Open Sans + DejaVu Sans Mono registered with `@react-pdf/renderer`.
+- **Settings shape**: `PDFSettings` contains `fileName`, `title`, `author`, `subject`, `theme`, `bookmark` (`{ enabled, levels }`).
+- No backend, no environment variables — fully client-side, all config is hardcoded or prop-driven.
 
-### Path Aliases
+### File Naming
 
-`@/` maps to `src/` directory (configured in vite.config.ts and tsconfig)
+- `*-action.tsx` — button action components (upload, export, preview, etc.)
+- `*-panel.tsx` — sheet/dialog panels (settings, help)
+- `*-provider.tsx` — context providers
+- `use-*.ts` — custom hooks
 
-## Technology Stack
+### Keyboard Shortcuts
 
-- React 19 with React Compiler enabled
-- Vite 7 with Tailwind CSS v4
-- @react-pdf/renderer for PDF generation
-- marked for Markdown parsing
-- Comlink for Web Worker communication
-- Radix UI primitives via shadcn/ui (new-york style)
+| Shortcut            | Action         |
+| ------------------- | -------------- |
+| `Ctrl + U`          | Upload file    |
+| `Ctrl + P`          | Preview PDF    |
+| `Ctrl + E`          | Export PDF     |
+| `Ctrl + ,`          | Settings       |
+| `Ctrl + Esc`        | Reset editor   |
+| `F1` / `Ctrl + ?`   | Help           |
+
+Shortcuts are bound via `useEffect` + `addEventListener` in action components. Check for conflicts before adding new ones.

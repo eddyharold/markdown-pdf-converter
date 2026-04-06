@@ -1,7 +1,109 @@
-import type { PDFSettings, PDFStyle, PDFThemeName, SyntaxTheme } from "@/types/pdf";
+import type { PDFFontFamily, PDFSettings, PDFThemeStyle, SyntaxTheme } from "@/types/pdf";
+
+export interface FontRegistration {
+  family: string;
+  fonts: { src: string; fontWeight: number; fontStyle?: "italic" | "normal" }[];
+}
+
+export interface MonoFontRegistration {
+  family: string;
+  src: string;
+}
+
+export const PDF_FONTS: Record<
+  PDFFontFamily,
+  { label: string; registration?: FontRegistration; mono?: MonoFontRegistration }
+> = {
+  Helvetica: {
+    label: "Helvetica",
+    mono: { family: "Courier", src: "" },
+  },
+  "Times-Roman": {
+    label: "Times Roman",
+    mono: { family: "Courier", src: "" },
+  },
+  Geist: {
+    label: "Geist",
+    registration: {
+      family: "Geist",
+      fonts: [
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-sans@latest/latin-400-normal.ttf", fontWeight: 400 },
+        {
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-sans@latest/latin-400-normal.ttf",
+          fontWeight: 400,
+          fontStyle: "italic",
+        },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-sans@latest/latin-700-normal.ttf", fontWeight: 700 },
+      ],
+    },
+    mono: {
+      family: "GeistMono",
+      src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-mono@latest/latin-400-normal.ttf",
+    },
+  },
+  OpenSans: {
+    label: "Open Sans",
+    registration: {
+      family: "OpenSans",
+      fonts: [
+        { src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-regular.ttf", fontWeight: 400 },
+        {
+          src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-italic.ttf",
+          fontWeight: 400,
+          fontStyle: "italic",
+        },
+        { src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-700.ttf", fontWeight: 700 },
+      ],
+    },
+  },
+  Roboto: {
+    label: "Roboto",
+    registration: {
+      family: "Roboto",
+      fonts: [
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-400-normal.ttf", fontWeight: 400 },
+        {
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-400-italic.ttf",
+          fontWeight: 400,
+          fontStyle: "italic",
+        },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-700-normal.ttf", fontWeight: 700 },
+      ],
+    },
+  },
+  Lora: {
+    label: "Lora",
+    registration: {
+      family: "Lora",
+      fonts: [
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@latest/latin-400-normal.ttf", fontWeight: 400 },
+        {
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@latest/latin-400-italic.ttf",
+          fontWeight: 400,
+          fontStyle: "italic",
+        },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@latest/latin-700-normal.ttf", fontWeight: 700 },
+      ],
+    },
+  },
+  Merriweather: {
+    label: "Merriweather",
+    registration: {
+      family: "Merriweather",
+      fonts: [
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@latest/latin-400-normal.ttf", fontWeight: 400 },
+        {
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@latest/latin-400-italic.ttf",
+          fontWeight: 400,
+          fontStyle: "italic",
+        },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@latest/latin-700-normal.ttf", fontWeight: 700 },
+      ],
+    },
+  },
+};
 
 // Single syntax highlighting color palette (One Dark inspired)
-// Used consistently across all PDF themes for code blocks
 export const SYNTAX_THEME: SyntaxTheme = {
   comment: "#6a737d",
   keyword: "#c678dd",
@@ -32,442 +134,219 @@ export const DEFAULT_SETTINGS: PDFSettings = {
   title: "Markdown PDF Document",
   author: "",
   subject: "",
-  theme: "modern",
+  fontFamily: "Geist",
   bookmark: {
     enabled: true,
     levels: [1, 2, 3],
   },
 };
 
-export const PDF_THEME: PDFStyle = {
-  modern: {
-    page: {
-      padding: 40,
-      fontSize: 11,
-      fontFamily: "NotoSans",
-      backgroundColor: "#ffffff",
-      lineHeight: 1.2,
-    },
-    h1: {
-      fontSize: 20,
-      marginBottom: 25,
-      marginTop: 0,
-      fontFamily: "NotoSans",
-      fontWeight: "bold",
-      color: "#1a1a1a",
-      borderBottomWidth: 1,
-      borderBottomColor: "#e5e7eb",
-      paddingBottom: 8,
-      lineHeight: 1.3,
-    },
-    h2: {
-      fontSize: 14,
-      marginBottom: 15,
-      marginTop: 8,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#1a1a1a",
-      lineHeight: 1.3,
-    },
-    h3: {
-      fontSize: 12,
-      marginBottom: 10,
-      marginTop: 8,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#1a1a1a",
-      lineHeight: 1.3,
-    },
-    h4: {
-      fontSize: 12,
-      marginBottom: 8,
-      marginTop: 8,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#1a1a1a",
-      lineHeight: 1.3,
-    },
-    paragraph: {
-      marginBottom: 10,
-      textAlign: "left",
-      color: "#1a1a1a",
-      lineHeight: 1.2,
-    },
-    strong: {
-      fontFamily: "NotoSans",
-      fontWeight: "bold",
-    },
-    em: {
-      fontFamily: "NotoSans",
-      fontStyle: "italic",
-    },
-    code: {
-      fontFamily: "NotoSansMono",
-      fontSize: 9,
-      backgroundColor: "#f3f4f6",
-      padding: 2,
-      color: "#e11d48",
-    },
-    codeBlock: {
-      fontFamily: "NotoSansMono",
-      fontSize: 9,
-      backgroundColor: "#1e293b",
-      color: "#e2e8f0",
-      padding: 10,
-      marginBottom: 8,
-      marginTop: 8,
-      borderTopLeftRadius: 5,
-      borderTopRightRadius: 5,
-      borderBottomLeftRadius: 5,
-      borderBottomRightRadius: 5,
-    },
-    codeText: {
-      fontFamily: "NotoSansMono",
-      lineHeight: 1,
-    },
-    list: {
-      marginBottom: 10,
-      marginLeft: 10,
-      lineHeight: 1.2,
-    },
-    listItem: {
-      marginBottom: 4,
-      flexDirection: "row",
-    },
-    bullet: {
-      width: 15,
-      color: "#3b82f6",
-    },
-    link: {
-      color: "#3b82f6",
-      textDecoration: "underline",
-    },
-    blockquote: {
-      borderLeftWidth: 3,
-      borderLeftColor: "#3b82f6",
-      paddingLeft: 12,
-      paddingVertical: 8,
-      marginLeft: 0,
-      marginBottom: 10,
-      backgroundColor: "#f9fafb",
-    },
-    hr: {
-      marginVertical: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: "#e5e7eb",
-    },
-    table: {
-      marginVertical: 8,
-      width: "100%",
-      // borderTopLeftRadius: 5,
-      // borderTopRightRadius: 5,
-      // borderBottomLeftRadius: 5,
-      // borderBottomRightRadius: 5,
-      borderColor: "#2d3748",
-      // border: "1px solid #e5e7eb",
-    },
-    tableBodyRow: {
-      flexDirection: "row",
-      // borderBottomWidth: 1,
-    },
-    tableHeaderRow: {
-      flexDirection: "row",
-      backgroundColor: "#f3f4f6",
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-    },
-    tableHeaderCell: {
-      padding: 6,
-      fontSize: 9,
-      fontFamily: "NotoSans",
-      // borderBottomColor: "#e5e7eb",
-    },
-    tableBodyCell: {
-      padding: 6,
-      fontSize: 9,
-      fontFamily: "NotoSans",
-      // borderBottomColor: "#e5e7eb",
-    },
-    image: {
-      marginVertical: 10,
-      maxWidth: "100%",
-    },
+export const PDF_THEME: PDFThemeStyle = {
+  page: {
+    padding: 40,
+    fontSize: 11,
+    fontFamily: "Geist",
+    backgroundColor: "#ffffff",
+    lineHeight: 1.3,
   },
-  classic: {
-    page: {
-      padding: 50,
-      fontSize: 11,
-      fontFamily: "NotoSans",
-      backgroundColor: "#fffef7",
-    },
-    h1: {
-      fontSize: 22,
-      marginBottom: 12,
-      marginTop: 0,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#000000",
-      textAlign: "center",
-      lineHeight: 1.3,
-    },
-    h2: {
-      fontSize: 16,
-      marginBottom: 10,
-      marginTop: 18,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#000000",
-      lineHeight: 1.3,
-    },
-    h3: {
-      fontSize: 13,
-      marginBottom: 8,
-      marginTop: 14,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#000000",
-      lineHeight: 1.3,
-    },
-    h4: {
-      fontSize: 11,
-      marginBottom: 6,
-      marginTop: 12,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#000000",
-      lineHeight: 1.3,
-    },
-    paragraph: {
-      marginBottom: 10,
-      textAlign: "justify",
-      color: "#000000",
-      lineHeight: 1.6,
-    },
-    strong: {
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-    },
-    em: {
-      fontFamily: "NotoSans",
-      fontStyle: "italic",
-    },
-    code: {
-      fontFamily: "NotoSansMono",
-      fontSize: 9,
-      backgroundColor: "#f5f5f0",
-      padding: 2,
-    },
-    codeBlock: {
-      fontFamily: "NotoSansMono",
-      fontSize: 9,
-      backgroundColor: "#f5f5f0",
-      padding: 12,
-      marginBottom: 12,
-      marginTop: 8,
-      borderWidth: 1,
-      borderColor: "#d4d4c8",
-    },
-    codeText: {
-      fontFamily: "NotoSansMono",
-      lineHeight: 1.4,
-    },
-    list: {
-      marginBottom: 10,
-      marginLeft: 20,
-    },
-    listItem: {
-      marginBottom: 4,
-      flexDirection: "row",
-    },
-    bullet: {
-      width: 15,
-      color: "#000000",
-    },
-    link: {
-      color: "#1a1a8e",
-      textDecoration: "underline",
-    },
-    blockquote: {
-      borderLeftWidth: 3,
-      borderLeftColor: "#8b7d6b",
-      paddingLeft: 12,
-      paddingVertical: 8,
-      marginLeft: 0,
-      marginBottom: 10,
-    },
-    hr: {
-      marginVertical: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: "#000000",
-    },
-    table: {
-      marginVertical: 10,
-      width: "100%",
-    },
-    tableRow: {
-      flexDirection: "row",
-      borderBottomWidth: 1,
-      borderBottomColor: "#000000",
-    },
-    tableHeader: {
-      backgroundColor: "#e8e8e0",
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-    },
-    tableCell: {
-      padding: 6,
-      fontSize: 9,
-      fontFamily: "NotoSans",
-    },
-    image: {
-      marginVertical: 10,
-      maxWidth: "100%",
-    },
+  h1: {
+    fontSize: 20,
+    marginBottom: 10,
+    marginTop: 0,
+    fontFamily: "Geist",
+    fontWeight: "bold",
+    color: "#1a1a1a",
+    paddingBottom: 6,
+    lineHeight: 1.2,
   },
-  minimal: {
-    page: {
-      padding: 50,
-      fontSize: 10,
-      fontFamily: "NotoSans",
-      backgroundColor: "#ffffff",
-    },
-    h1: {
-      fontSize: 20,
-      marginBottom: 12,
-      marginTop: 0,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#000000",
-      lineHeight: 1.3,
-    },
-    h2: {
-      fontSize: 16,
-      marginBottom: 10,
-      marginTop: 18,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#000000",
-      lineHeight: 1.3,
-    },
-    h3: {
-      fontSize: 13,
-      marginBottom: 8,
-      marginTop: 14,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#000000",
-      lineHeight: 1.3,
-    },
-    h4: {
-      fontSize: 11,
-      marginBottom: 6,
-      marginTop: 12,
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      color: "#000000",
-      lineHeight: 1.3,
-    },
-    paragraph: {
-      marginBottom: 10,
-      textAlign: "left",
-      color: "#000000",
-      lineHeight: 1.6,
-    },
-    strong: {
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-    },
-    em: {
-      fontFamily: "NotoSans",
-      fontStyle: "italic",
-    },
-    code: {
-      fontFamily: "NotoSansMono",
-      fontSize: 9,
-      backgroundColor: "#f8f8f8",
-      padding: 2,
-    },
-    codeBlock: {
-      fontFamily: "NotoSansMono",
-      fontSize: 9,
-      backgroundColor: "#000000",
-      color: "#ffffff",
-      padding: 12,
-      marginBottom: 12,
-      marginTop: 8,
-    },
-    codeText: {
-      fontFamily: "NotoSansMono",
-      lineHeight: 1.4,
-    },
-    list: {
-      marginBottom: 10,
-      marginLeft: 15,
-    },
-    listItem: {
-      marginBottom: 4,
-      flexDirection: "row",
-    },
-    bullet: {
-      width: 15,
-      color: "#000000",
-    },
-    link: {
-      color: "#000000",
-      textDecoration: "underline",
-    },
-    blockquote: {
-      borderLeftWidth: 2,
-      borderLeftColor: "#000000",
-      paddingLeft: 12,
-      paddingVertical: 8,
-      marginLeft: 0,
-      marginBottom: 10,
-    },
-    hr: {
-      marginVertical: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: "#cccccc",
-    },
-    table: {
-      marginVertical: 10,
-      width: "100%",
-    },
-    tableRow: {
-      flexDirection: "row",
-      borderBottomWidth: 1,
-      borderBottomColor: "#eeeeee",
-    },
-    tableHeader: {
-      backgroundColor: "#ffffff",
-      fontFamily: "NotoSans",
-      fontWeight: 700,
-      borderBottomWidth: 2,
-      borderBottomColor: "#000000",
-    },
-    tableCell: {
-      padding: 6,
-      fontSize: 9,
-      fontFamily: "NotoSans",
-    },
-    image: {
-      marginVertical: 10,
-      maxWidth: "100%",
-    },
+  h2: {
+    fontSize: 14,
+    marginBottom: 10,
+    marginTop: 16,
+    fontFamily: "Geist",
+    fontWeight: 700,
+    color: "#1a1a1a",
+    lineHeight: 1.2,
+  },
+  h3: {
+    fontSize: 12,
+    marginBottom: 8,
+    marginTop: 12,
+    fontFamily: "Geist",
+    fontWeight: 700,
+    color: "#1a1a1a",
+    lineHeight: 1.2,
+  },
+  h4: {
+    fontSize: 12,
+    marginBottom: 6,
+    marginTop: 10,
+    fontFamily: "Geist",
+    fontWeight: 700,
+    color: "#1a1a1a",
+    lineHeight: 1.2,
+  },
+  h5: {
+    fontSize: 11,
+    marginBottom: 4,
+    marginTop: 8,
+    fontFamily: "Geist",
+    fontWeight: 700,
+    color: "#374151",
+    lineHeight: 1.2,
+  },
+  h6: {
+    fontSize: 10,
+    marginBottom: 4,
+    marginTop: 8,
+    fontFamily: "Geist",
+    fontWeight: 700,
+    color: "#6b7280",
+    lineHeight: 1.2,
+  },
+  paragraph: {
+    marginBottom: 6,
+    textAlign: "left",
+    color: "#1a1a1a",
+    lineHeight: 1.3,
+  },
+  strong: {
+    fontFamily: "Geist",
+    fontWeight: "bold",
+  },
+  em: {
+    fontFamily: "Geist",
+    fontStyle: "italic",
+  },
+  code: {
+    fontFamily: "GeistMono",
+    fontSize: 9,
+    backgroundColor: "#e5e7eb",
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+    color: "#e11d48",
+  },
+  codeBlock: {
+    fontFamily: "GeistMono",
+    fontSize: 9,
+    backgroundColor: "#1e293b",
+    color: "#e2e8f0",
+    padding: 10,
+    marginBottom: 8,
+    marginTop: 8,
+    borderTopLeftRadius: 5,
+    borderTopRightRadius: 5,
+    borderBottomLeftRadius: 5,
+    borderBottomRightRadius: 5,
+  },
+  codeText: {
+    fontFamily: "GeistMono",
+  },
+  list: {
+    marginBottom: 6,
+    marginLeft: 10,
+    lineHeight: 1.3,
+  },
+  listItem: {
+    marginBottom: 0,
+    flexDirection: "row",
+  },
+  listItemText: {
+    lineHeight: 1.3,
+    color: "#1a1a1a",
+  },
+  bullet: {
+    width: 20,
+  },
+  checkbox: {
+    fontFamily: "GeistMono",
+    fontSize: 10,
+    marginRight: 4,
+  },
+  del: {
+    textDecoration: "line-through",
+    color: "#6b7280",
+  },
+  link: {
+    color: "#3b82f6",
+    textDecoration: "underline",
+  },
+  blockquote: {
+    borderLeftWidth: 3,
+    borderLeftColor: "#3b82f6",
+    paddingLeft: 12,
+    paddingVertical: 8,
+    marginLeft: 0,
+    marginBottom: 10,
+    backgroundColor: "#f9fafb",
+  },
+  hr: {
+    marginVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e7eb",
+    height: 1,
+  },
+  table: {
+    marginTop: 8,
+    marginBottom: 12,
+    width: "100%",
+    borderColor: "#2d3748",
+  },
+  tableBodyRow: {
+    flexDirection: "row",
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#e5e7eb",
+  },
+  tableHeaderRow: {
+    flexDirection: "row",
+    backgroundColor: "#f3f4f6",
+    fontFamily: "Geist",
+    fontWeight: 700,
+  },
+  tableHeaderCell: {
+    padding: 6,
+    fontSize: 11,
+    fontFamily: "Geist",
+  },
+  tableBodyCell: {
+    padding: 6,
+    fontSize: 11,
+    fontFamily: "Geist",
+  },
+  image: {
+    marginVertical: 10,
+    maxWidth: "100%",
+  },
+  imageCaption: {
+    fontSize: 9,
+    color: "#6b7280",
+    marginTop: 4,
+    textAlign: "center",
+  },
+  inlineMath: {
+    fontFamily: "GeistMono",
+    fontStyle: "italic",
+    fontSize: 10,
+    color: "#6d28d9",
+  },
+  blockMath: {
+    backgroundColor: "#f5f3ff",
+    padding: 12,
+    marginVertical: 8,
+    borderTopLeftRadius: 5,
+    borderTopRightRadius: 5,
+    borderBottomLeftRadius: 5,
+    borderBottomRightRadius: 5,
+  },
+  blockMathText: {
+    fontFamily: "GeistMono",
+    fontStyle: "italic",
+    fontSize: 11,
+    color: "#6d28d9",
+    textAlign: "center",
   },
 } as const;
-
-export const PDF_THEME_DESCRIPTIONS: Record<PDFThemeName, { description: string; preview: string }> = {
-  modern: {
-    description: "Clean design with blue accents",
-    preview: "bg-white border-l-4 border-blue-500",
-  },
-  classic: {
-    description: "Traditional serif typography",
-    preview: "bg-amber-50 border-l-4 border-amber-800",
-  },
-  minimal: {
-    description: "Stark black & white aesthetic",
-    preview: "bg-white border-l-4 border-black",
-  },
-};

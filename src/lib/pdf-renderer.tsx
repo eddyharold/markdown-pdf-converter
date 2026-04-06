@@ -37,7 +37,6 @@ class PDFRenderer {
   private styles: StyleSheet;
   private bookmark: BookmarkSettings;
   private syntaxTheme: SyntaxTheme | undefined;
-  public elIdList: number[] = [];
 
   constructor(options: PDFRendererOptions = {}) {
     this.baseURL = options.baseURL;
@@ -115,19 +114,6 @@ class PDFRenderer {
     return [heading, ...content];
   }
 
-  heading(children: ReactNode, level: HeadingLevels): ReactNode {
-    const style = this.getStyle(`h${level}`) || this.getStyle("h4");
-    const shouldBookmark = this.shouldAddBookmark(level);
-
-    const bookmarkProps = shouldBookmark ? { bookmark: { title: this.extractTextFromChildren(children), fit: true } } : {};
-
-    return (
-      <Text key={this.getKey()} style={style} minPresenceAhead={40} {...bookmarkProps}>
-        {children}
-      </Text>
-    );
-  }
-
   paragraph(children: ReactNode): ReactNode {
     return (
       <Text key={this.getKey()} style={this.getStyle("paragraph")}>
@@ -138,7 +124,7 @@ class PDFRenderer {
 
   blockquote(children: ReactNode): ReactNode {
     return (
-      <View key={this.getKey()} style={this.getStyle("blockquote")} wrap={false} minPresenceAhead={20}>
+      <View key={this.getKey()} style={this.getStyle("blockquote")} minPresenceAhead={20}>
         {children}
       </View>
     );
@@ -191,7 +177,7 @@ class PDFRenderer {
   listItem(inlineContent: ReactNode[], blockContent: ReactNode[] = []): ReactNode {
     return (
       <View key={this.getKey()}>
-        {inlineContent.length > 0 && <Text>{inlineContent}</Text>}
+        {inlineContent.length > 0 && <Text style={this.getStyle("listItemText")}>{inlineContent}</Text>}
         {blockContent}
       </View>
     );
@@ -299,6 +285,16 @@ class PDFRenderer {
 
   link(href: string, children: ReactNode): ReactNode {
     const url = joinBase(href, this.baseURL);
+
+    // Anchor-only links don't work in PDFs — render as plain text
+    if (url.startsWith("#")) {
+      return (
+        <Text key={this.getKey()}>
+          {children}
+        </Text>
+      );
+    }
+
     return (
       <Link key={this.getKey()} src={url} style={this.getStyle("link")}>
         {children}
@@ -316,7 +312,102 @@ class PDFRenderer {
     return (
       <View key={this.getKey()} wrap={false} minPresenceAhead={30}>
         <Image src={url} style={this.getStyle("image")} />
-        {alt && <Text style={this.getStyle("imageCaption") || { fontSize: 9, color: "#666", marginTop: 4, textAlign: "center" }}>{alt}</Text>}
+        {alt && (
+          <Text
+            style={this.getStyle("imageCaption") || { fontSize: 9, color: "#666", marginTop: 4, textAlign: "center" }}
+          >
+            {alt}
+          </Text>
+        )}
+      </View>
+    );
+  }
+
+  // ==========================================================================
+  // Alert Elements
+  // ==========================================================================
+
+  private readonly alertColors: Record<string, { border: string; bg: string; title: string }> = {
+    note: { border: "#3b82f6", bg: "#eff6ff", title: "#1d4ed8" },
+    tip: { border: "#22c55e", bg: "#f0fdf4", title: "#16a34a" },
+    important: { border: "#a855f7", bg: "#faf5ff", title: "#7c3aed" },
+    warning: { border: "#f59e0b", bg: "#fffbeb", title: "#d97706" },
+    caution: { border: "#ef4444", bg: "#fef2f2", title: "#dc2626" },
+  };
+
+  alert(variant: string, title: string, children: ReactNode): ReactNode {
+    const colors = this.alertColors[variant] || this.alertColors.note;
+    return (
+      <View
+        key={this.getKey()}
+        style={{
+          borderLeftWidth: 3,
+          borderLeftColor: colors.border,
+          backgroundColor: colors.bg,
+          paddingLeft: 12,
+          paddingRight: 10,
+          paddingVertical: 8,
+          marginBottom: 10,
+        }}
+        minPresenceAhead={20}
+      >
+        <Text style={{ fontWeight: 700, fontSize: 10, color: colors.title, marginBottom: 4 }}>
+          {title}
+        </Text>
+        {children}
+      </View>
+    );
+  }
+
+  // ==========================================================================
+  // Footnote Elements
+  // ==========================================================================
+
+  footnoteRef(id: string): ReactNode {
+    return (
+      <Text key={this.getKey()} style={this.getStyle("footnoteRef") || { fontSize: 8, color: "#3b82f6" }}>
+        [{id}]
+      </Text>
+    );
+  }
+
+  footnotes(items: ReactNode[]): ReactNode {
+    return (
+      <View key={this.getKey()} style={{ marginTop: 20 }}>
+        <View style={this.getStyle("hr")} />
+        <Text style={{ fontSize: 10, fontWeight: 700, marginTop: 8, marginBottom: 6, color: "#374151" }}>
+          Footnotes
+        </Text>
+        {items}
+      </View>
+    );
+  }
+
+  footnoteItem(id: string, children: ReactNode): ReactNode {
+    return (
+      <View key={this.getKey()} style={{ flexDirection: "row", marginBottom: 4 }} wrap={false}>
+        <Text style={{ fontSize: 8, color: "#3b82f6", width: 20 }}>[{id}]</Text>
+        <View style={{ flex: 1 }}>{children}</View>
+      </View>
+    );
+  }
+
+  // ==========================================================================
+  // Math Elements
+  // ==========================================================================
+
+  inlineMath(text: string): ReactNode {
+    return (
+      <Text key={this.getKey()} style={this.getStyle("inlineMath")}>
+        {text}
+      </Text>
+    );
+  }
+
+  blockMath(text: string): ReactNode {
+    return (
+      <View key={this.getKey()} style={this.getStyle("blockMath")} wrap={false}>
+        <Text style={this.getStyle("blockMathText")}>{text}</Text>
       </View>
     );
   }
@@ -332,7 +423,7 @@ class PDFRenderer {
   html(html: string): ReactNode {
     if (/^<br\s*\/?>$/i.test(html.trim())) {
       return (
-        <Text key={this.getKey()} style={{ fontSize: 4 }}>
+        <Text key={this.getKey()} style={{ fontSize: 6 }}>
           {"\n"}
         </Text>
       );
@@ -346,7 +437,7 @@ class PDFRenderer {
 
   br(): ReactNode {
     return (
-      <Text key={this.getKey()} style={{ fontSize: 4 }}>
+      <Text key={this.getKey()} style={{ fontSize: 6 }}>
         {"\n"}
       </Text>
     );

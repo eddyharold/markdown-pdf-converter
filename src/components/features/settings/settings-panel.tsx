@@ -1,10 +1,10 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-// import { Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
-// import { PDF_THEME, PDF_THEME_DESCRIPTIONS } from "@/constants/pdf";
-import type { HeadingLevel } from "@/types/pdf";
+import { PDF_FONTS } from "@/constants/pdf";
+import type { HeadingLevel, PDFFontFamily } from "@/types/pdf";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSeparator, FieldSet } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -73,42 +73,32 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
               </FieldGroup>
             </FieldSet>
 
-            {/* <FieldSeparator />
+            <FieldSeparator />
 
             <FieldSet>
-              <FieldLegend>PDF Theme</FieldLegend>
-              <FieldDescription>Select the theme that sweet your taste</FieldDescription>
-
-              <div className="grid gap-3">
-                {(Object.keys(PDF_THEME) as PDFThemeName[]).map((themeName) => {
-                  const { description, preview } = PDF_THEME_DESCRIPTIONS[themeName];
-                  const isSelected = settings.theme === themeName;
-
-                  return (
-                    <button
-                      key={themeName}
-                      type="button"
-                      onClick={() => updateSetting("theme", themeName)}
-                      className={cn(
-                        "relative flex items-start gap-3 p-3 rounded-lg border-2 text-left transition-all",
-                        isSelected ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-accent/50"
-                      )}
-                      aria-pressed={isSelected}
-                    >
-                      <div className={cn("w-2 h-12 rounded-full shrink-0", preview)} />
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium capitalize">{themeName}</span>
-                          {isSelected && <Check className="h-4 w-4 text-primary shrink-0" />}
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </FieldSet> */}
+              <FieldLegend>Typography</FieldLegend>
+              <FieldDescription>Choose the font used in the PDF</FieldDescription>
+              <Field>
+                <FieldLabel htmlFor="setting-font-field">Font Family</FieldLabel>
+                <Select
+                  value={settings.fontFamily}
+                  onValueChange={(value) => updateSetting("fontFamily", value as PDFFontFamily)}
+                >
+                  <SelectTrigger id="setting-font-field">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.entries(PDF_FONTS) as [PDFFontFamily, (typeof PDF_FONTS)[PDFFontFamily]][]).map(
+                      ([key, { label }]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      )
+                    )}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </FieldSet>
 
             <FieldSeparator />
 

@@ -1,6 +1,12 @@
 import { clsx, type ClassValue } from "clsx";
 import { marked, type Token } from "marked";
 import { twMerge } from "tailwind-merge";
+import markedFootnote from "marked-footnote";
+import markedAlert from "marked-alert";
+import { markedMath } from "./marked-math";
+import { markedSmartypants } from "./marked-smartypants";
+
+marked.use({ breaks: true, gfm: true, silent: true }, markedMath(), markedSmartypants(), markedFootnote(), markedAlert());
 
 const htmlUnescapes: Record<string, string> = {
   "&amp;": "&",
@@ -77,7 +83,18 @@ export const parseMarkdown = (markdown: string): Token[] => {
 };
 
 export const unescape = (str = "") => {
-  return reHasEscapedHtml.test(str) ? str.replace(reEscapedHtml, (entity) => htmlUnescapes[entity] || "'") : str;
+  if (!str.includes("&")) return str;
+
+  // First pass: handle known named entities
+  let result = reHasEscapedHtml.test(str)
+    ? str.replace(reEscapedHtml, (entity) => htmlUnescapes[entity] || "'")
+    : str;
+
+  // Second pass: handle numeric entities (&#NNN; and &#xHHH;)
+  result = result.replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)));
+  result = result.replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
+
+  return result;
 };
 
 export const joinBase = (path: string, base?: string) => {

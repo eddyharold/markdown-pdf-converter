@@ -3,33 +3,29 @@ import type { Token } from "marked";
 import wordHyphenation from "@/lib/hyphenation";
 import { parseMarkdown } from "@/lib/utils";
 import { PDFDocumentContent } from "./pdf-document-content";
+import { PDF_FONTS } from "@/constants/pdf";
 import type { PDFSettings, PDFMetadata } from "@/types/pdf";
 
 Font.registerHyphenationCallback(wordHyphenation());
 
-Font.register({
-  family: "NotoSansMono",
-  src: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSansMono.ttf",
+Font.registerEmojiSource({
+  format: "png",
+  url: "https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/",
 });
 
 Font.register({
-  family: "NotoSans",
-  fonts: [
-    {
-      src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-regular.ttf",
-      fontWeight: 400,
-    },
-    {
-      src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-italic.ttf",
-      fontWeight: 400,
-      fontStyle: "italic",
-    },
-    {
-      src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-700.ttf",
-      fontWeight: 700,
-    },
-  ],
+  family: "DejaVuMono",
+  src: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSansMono.ttf",
 });
+
+for (const font of Object.values(PDF_FONTS)) {
+  if (font.registration) {
+    Font.register(font.registration);
+  }
+  if (font.mono?.src) {
+    Font.register({ family: font.mono.family, src: font.mono.src });
+  }
+}
 
 export interface PDFDocumentProps {
   markdown: string;

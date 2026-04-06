@@ -15,7 +15,7 @@ interface Section {
 }
 
 class PDFParser {
-  renderer: PDFRenderer;
+  private renderer: PDFRenderer;
 
   constructor(options: PDFParserOptions) {
     this.renderer = options.renderer;
@@ -74,14 +74,8 @@ class PDFParser {
   }
 
   parse(tokens: Token[]): ReactNode[] {
-    this.renderer.elIdList.push(0);
-
-    // Group tokens into hierarchical sections for proper bookmark nesting
     const sections = this.groupIntoSections(tokens);
-    const result = sections.map((section) => this.renderSection(section));
-
-    this.renderer.elIdList.pop();
-    return result.flat();
+    return sections.flatMap((section) => this.renderSection(section));
   }
 
   /**
@@ -89,10 +83,11 @@ class PDFParser {
    * Used for content within sections.
    */
   private parseTokens(tokens: Token[]): ReactNode[] {
-    return tokens.map((token) => {
+    return tokens.flatMap((token) => {
       switch (token.type) {
-        case "space": {
-          return null;
+        case "space":
+        case "def": {
+          return [];
         }
 
         case "paragraph": {
@@ -102,7 +97,10 @@ class PDFParser {
 
         case "text": {
           const textToken = token as Tokens.Text;
-          return textToken.tokens ? this.parseInline(textToken.tokens) : token.text;
+          if (textToken.tokens) {
+            return this.renderer.paragraph(this.parseInline(textToken.tokens));
+          }
+          return this.renderer.paragraph(this.renderer.text(unescape(textToken.text)));
         }
 
         case "blockquote": {
@@ -114,7 +112,6 @@ class PDFParser {
         case "list": {
           const listToken = token as Tokens.List;
 
-          this.renderer.elIdList.push(0);
           const children = listToken.items.map((item) => {
             const inlineContent: ReactNode[] = [];
             const blockContent: ReactNode[] = [];
@@ -124,28 +121,32 @@ class PDFParser {
             }
 
             for (const itemToken of item.tokens) {
-              // Block-level elements that need their own View container
-              if (itemToken.type === "list" || itemToken.type === "code" || itemToken.type === "table") {
-                blockContent.push(...this.parse([itemToken]));
+              if (itemToken.type === "list" || itemToken.type === "code" || itemToken.type === "table" || itemToken.type === "blockquote") {
+                blockContent.push(...this.parseTokens([itemToken]));
               } else if (itemToken.type === "paragraph") {
-                // Paragraphs contain inline tokens
                 const paragraphToken = itemToken as Tokens.Paragraph;
                 inlineContent.push(...this.parseInline(paragraphToken.tokens));
+              } else if (itemToken.type === "text") {
+                const textToken = itemToken as Tokens.Text;
+                if (textToken.tokens) {
+                  inlineContent.push(...this.parseInline(textToken.tokens));
+                } else {
+                  inlineContent.push(this.renderer.text(unescape(textToken.text)));
+                }
               } else {
-                inlineContent.push(...this.parse([itemToken]));
+                inlineContent.push(...this.parseInline([itemToken]));
               }
             }
 
             return this.renderer.listItem(inlineContent, blockContent);
           });
-          this.renderer.elIdList.pop();
 
           return this.renderer.list(children, listToken.ordered, listToken.ordered ? listToken.start : undefined);
         }
 
         case "code": {
           const codeToken = token as Tokens.Code;
-          return this.renderer.code(unescape(codeToken.text), codeToken.lang);
+          return this.renderer.code(codeToken.text, codeToken.lang);
         }
 
         case "html": {
@@ -156,32 +157,23 @@ class PDFParser {
         case "table": {
           const tableToken = token as Tokens.Table;
 
-          this.renderer.elIdList.push(0);
-          const headerCells = tableToken.header.map((cell, index) => {
-            return this.renderer.tableHeaderCell(this.parseInline(cell.tokens), {
+          const headerCells = tableToken.header.map((cell, index) =>
+            this.renderer.tableHeaderCell(this.parseInline(cell.tokens), {
               header: true,
               align: tableToken.align[index],
-            });
-          });
-          this.renderer.elIdList.pop();
-
+            })
+          );
           const header = this.renderer.tableHeaderRow(headerCells);
 
-          this.renderer.elIdList.push(0);
           const bodyChildren = tableToken.rows.map((row) => {
-            this.renderer.elIdList.push(0);
-            const rowChildren = row.map((cell, index) => {
-              return this.renderer.tableBodyCell(this.parseInline(cell.tokens), {
+            const rowChildren = row.map((cell, index) =>
+              this.renderer.tableBodyCell(this.parseInline(cell.tokens), {
                 header: false,
                 align: tableToken.align[index],
-              });
-            });
-            this.renderer.elIdList.pop();
-
+              })
+            );
             return this.renderer.tableBodyRow(rowChildren);
           });
-          this.renderer.elIdList.pop();
-
           const body = this.renderer.tableBody(bodyChildren);
 
           return this.renderer.table([header, body]);
@@ -191,16 +183,40 @@ class PDFParser {
           return this.renderer.hr();
         }
 
+        case "blockMath": {
+          const mathToken = token as Token & { text: string };
+          return this.renderer.blockMath(mathToken.text);
+        }
+
+        case "alert": {
+          const alertToken = token as Token & { meta: { variant: string; title: string }; tokens: Token[] };
+          const children = this.parseTokens(alertToken.tokens);
+          return this.renderer.alert(alertToken.meta.variant, alertToken.meta.title, children);
+        }
+
+        case "footnotes": {
+          const footnotesToken = token as Token & { items: Array<{ label: string; refs: Array<{ id: string }>; content: Token[] }> };
+          if (!footnotesToken.items?.length) return [];
+          const items = footnotesToken.items.map((item) => {
+            const content = this.parseTokens(item.content);
+            const id = item.refs[0]?.id || item.label;
+            return this.renderer.footnoteItem(id, content);
+          });
+          return this.renderer.footnotes(items);
+        }
+
+        case "footnote": {
+          return [];
+        }
+
         default: {
-          console.warn(`Token with "${token.type}" type was not found`);
-          return null;
+          return [];
         }
       }
     });
   }
 
   parseInline(tokens: Token[] = []): ReactNode[] {
-    this.renderer.elIdList.push(0);
     const result = tokens.map((token) => {
       switch (token.type) {
         case "text": {
@@ -255,13 +271,21 @@ class PDFParser {
           return this.renderer.text(escapeToken.text);
         }
 
+        case "inlineMath": {
+          const mathToken = token as Token & { text: string };
+          return this.renderer.inlineMath(mathToken.text);
+        }
+
+        case "footnoteRef": {
+          const refToken = token as Token & { id: string };
+          return this.renderer.footnoteRef(refToken.id);
+        }
+
         default: {
-          console.warn(`Inline token with "${token.type}" type was not found`);
           return null;
         }
       }
     });
-    this.renderer.elIdList.pop();
     return result;
   }
 }
