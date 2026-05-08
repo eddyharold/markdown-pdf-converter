@@ -21,7 +21,7 @@ export function SettingsAction() {
 
   return (
     <>
-      <Button onClick={() => setOpenSettings(true)} aria-label="Settings">
+      <Button onClick={() => setOpenSettings(true)} variant="outline" aria-label="Settings">
         <Settings />
         Settings <Kbd>Ctrl + ,</Kbd>
       </Button>

@@ -20,7 +20,7 @@ export function ResetEditorAction() {
   }, [reset]);
 
   return (
-    <Button onClick={reset} aria-label="Reset editor">
+    <Button onClick={reset} variant="ghost" aria-label="Reset editor">
       <Delete />
       Reset editor <Kbd>Ctrl + ESC</Kbd>
     </Button>

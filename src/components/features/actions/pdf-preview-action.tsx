@@ -36,7 +36,7 @@ export function PDFPreviewAction() {
 
   return (
     <>
-      <Button onClick={handlePreview} disabled={!canExport} aria-label="Preview PDF">
+      <Button onClick={handlePreview} variant="outline" disabled={!canExport} aria-label="Preview PDF">
         <Eye />
         Preview PDF <Kbd>Ctrl + P</Kbd>
       </Button>

@@ -44,7 +44,7 @@ export function UploadMarkdownAction() {
         className="hidden"
       />
 
-      <Button onClick={triggerFileInputUpload} aria-label="Upload file">
+      <Button onClick={triggerFileInputUpload} variant="outline" aria-label="Upload file">
         <Upload />
         Upload file <Kbd>Ctrl + U</Kbd>
       </Button>

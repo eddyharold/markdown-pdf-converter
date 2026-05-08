@@ -9,6 +9,28 @@ export interface BookmarkSettings {
   levels: HeadingLevel[];
 }
 
+export type CoverLayout = "minimal" | "centered";
+
+export interface CoverSettings {
+  enabled: boolean;
+  layout: CoverLayout;
+  accentColor: string;
+  showAuthor: boolean;
+  showDate: boolean;
+  customDate: string;
+}
+
+export type PaginationFormat = "number" | "x-of-n" | "page-x" | "page-x-of-n";
+export type PaginationPosition = "left" | "center" | "right";
+
+export interface PaginationSettings {
+  enabled: boolean;
+  format: PaginationFormat;
+  position: PaginationPosition;
+  /** When true, the cover page is counted (and shown) in numbering. */
+  countCover: boolean;
+}
+
 export interface PDFSettings {
   fileName: string;
   title: string;
@@ -16,6 +38,8 @@ export interface PDFSettings {
   subject: string;
   fontFamily: PDFFontFamily;
   bookmark: BookmarkSettings;
+  cover: CoverSettings;
+  pagination: PaginationSettings;
 }
 
 export interface PDFMetadata {

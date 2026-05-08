@@ -17,10 +17,10 @@ export function MarkdownPDFConverter() {
   const charCount = markdown.length;
   const wordCount = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
   return (
-    <div className="min-h-screen flex flex-col bg-[radial-gradient(circle,#d1d5db_1px,transparent_1px)] dark:bg-[radial-gradient(circle,#374151_1px,transparent_1px)] bg-size-[20px_20px]">
+    <div className="min-h-screen flex flex-col bg-[radial-gradient(circle,oklch(0.94_0_0)_1px,transparent_1px)] dark:bg-[radial-gradient(circle,oklch(0.22_0.012_250)_1px,transparent_1px)] bg-size-[24px_24px]">
       <AppHeader />
 
-      <main className="flex-1 container mx-auto p-4">
+      <main className="flex-1 container mx-auto p-4 pt-12">
         <div className="mb-4 flex justify-between">
           <div className="flex gap-2">
             <UploadMarkdownAction />
@@ -35,7 +35,7 @@ export function MarkdownPDFConverter() {
           </div>
         </div>
 
-        <div className="flex flex-col overflow-hidden border border-border rounded-lg bg-card h-[calc(100vh-10rem)]">
+        <div className="flex flex-col overflow-hidden border border-border rounded-lg bg-card h-[calc(100vh-12rem)]">
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 divide-x divide-border min-h-0">
             <MarkdownEditor />
             <MarkdownPreview />

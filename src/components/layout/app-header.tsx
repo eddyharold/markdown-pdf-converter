@@ -7,7 +7,7 @@ export function AppHeader() {
   const { resolvedTheme, toggleTheme } = useThemeContext();
 
   return (
-    <header className="w-full">
+    <header className="w-full border-b border-border bg-card">
       <div className="container mx-auto flex h-14 items-center justify-between px-4">
         <div className="flex items-center gap-2">
           <img src="/logo.svg" alt="MD to PDF" className="h-7 w-7" />
@@ -19,7 +19,12 @@ export function AppHeader() {
         <div className="flex items-center gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={`Switch to ${resolvedTheme === "light" ? "dark" : "light"} mode`}>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${resolvedTheme === "light" ? "dark" : "light"} mode`}
+              >
                 {resolvedTheme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
               </Button>
             </TooltipTrigger>

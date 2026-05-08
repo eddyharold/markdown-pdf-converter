@@ -139,6 +139,20 @@ export const DEFAULT_SETTINGS: PDFSettings = {
     enabled: true,
     levels: [1, 2, 3],
   },
+  cover: {
+    enabled: false,
+    layout: "minimal",
+    accentColor: "#3b82f6",
+    showAuthor: true,
+    showDate: true,
+    customDate: "",
+  },
+  pagination: {
+    enabled: false,
+    format: "x-of-n",
+    position: "center",
+    countCover: false,
+  },
 };
 
 export const PDF_THEME: PDFThemeStyle = {
@@ -220,15 +234,15 @@ export const PDF_THEME: PDFThemeStyle = {
   },
   code: {
     fontFamily: "GeistMono",
-    fontSize: 9,
-    backgroundColor: "#e5e7eb",
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+    fontSize: 9.5,
+    backgroundColor: "#f1f5f9",
+    paddingHorizontal: 3,
+    paddingVertical: 1,
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
     borderBottomLeftRadius: 3,
     borderBottomRightRadius: 3,
-    color: "#e11d48",
+    color: "#0f172a",
   },
   codeBlock: {
     fontFamily: "GeistMono",
@@ -242,9 +256,11 @@ export const PDF_THEME: PDFThemeStyle = {
     borderTopRightRadius: 5,
     borderBottomLeftRadius: 5,
     borderBottomRightRadius: 5,
+    lineHeight: 1.15,
   },
   codeText: {
     fontFamily: "GeistMono",
+    lineHeight: 1.15,
   },
   list: {
     marginBottom: 6,
@@ -285,7 +301,8 @@ export const PDF_THEME: PDFThemeStyle = {
     backgroundColor: "#f9fafb",
   },
   hr: {
-    marginVertical: 16,
+    marginTop: 12,
+    marginBottom: 4,
     borderBottomWidth: 1,
     borderBottomColor: "#e5e7eb",
     height: 1,

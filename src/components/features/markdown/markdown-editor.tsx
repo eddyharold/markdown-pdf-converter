@@ -39,7 +39,7 @@ export function MarkdownEditor({ className }: MarkdownEditorProps) {
         uploadMarkdown(file);
       }
     },
-    [uploadMarkdown]
+    [uploadMarkdown],
   );
 
   const handleTextareaChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -56,7 +56,7 @@ export function MarkdownEditor({ className }: MarkdownEditorProps) {
       <textarea
         value={markdown}
         onChange={handleTextareaChange}
-        className="editor-textarea w-full h-full resize-none bg-transparent p-4 focus:outline-none"
+        className="font-mono text-xs leading-relaxed placeholder:text-muted-foreground w-full h-full resize-none bg-transparent p-4 focus:outline-none"
         placeholder={MARKDOWN_EDITOR_PLACEHOLDER}
         spellCheck={false}
         aria-label="Markdown editor"

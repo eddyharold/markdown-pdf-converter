@@ -28,6 +28,91 @@ export interface PDFRendererOptions {
 }
 
 // ============================================================================
+// Helpers
+// ============================================================================
+
+/**
+ * Indentation handling for code blocks.
+ *
+ * @react-pdf/renderer collapses consecutive leading whitespace inside <Text>
+ * (HTML-like `white-space: normal` behavior). Character-level workarounds
+ * (NBSP, ZWNJ) are unreliable: NBSPs collapse, ZWNJ has no glyph in many
+ * monospace fonts and renders as a visible fallback char.
+ *
+ * Robust approach: render each line as its own <Text> with explicit
+ * `paddingLeft` proportional to the leading whitespace count.
+ */
+const NBSP = String.fromCharCode(0x00a0);
+
+// Approximate monospace char width as a fraction of fontSize.
+// Geist Mono (and most monospace fonts) sit around 0.6 of the font size.
+const MONO_CHAR_WIDTH_RATIO = 0.6;
+
+function getCodeFontSize(textStyle: Style | Style[] | undefined): number {
+  const fallback = 9;
+  if (!textStyle) return fallback;
+  const styles = Array.isArray(textStyle) ? textStyle : [textStyle];
+  for (const s of styles) {
+    if (s && typeof s === "object" && "fontSize" in s && typeof s.fontSize === "number") {
+      return s.fontSize;
+    }
+  }
+  return fallback;
+}
+
+/**
+ * Split tokens at newline boundaries.
+ * Each returned line is the list of tokens that compose it (without `\n`).
+ */
+function splitTokensByNewline(tokens: HighlightedToken[]): HighlightedToken[][] {
+  const lines: HighlightedToken[][] = [[]];
+  for (const token of tokens) {
+    const parts = token.content.split("\n");
+    parts.forEach((part, i) => {
+      if (part.length > 0) {
+        lines[lines.length - 1].push({
+          content: part,
+          type: token.type,
+          color: token.color,
+        });
+      }
+      if (i < parts.length - 1) {
+        lines.push([]);
+      }
+    });
+  }
+  return lines;
+}
+
+/**
+ * Extract the leading whitespace from a line's tokens.
+ * Returns the indent count (in chars, with tabs expanded to 4 spaces)
+ * and the remaining tokens after the leading whitespace.
+ */
+function extractLeadingIndent(line: HighlightedToken[]): { indent: number; tokens: HighlightedToken[] } {
+  let indent = 0;
+  let i = 0;
+  while (i < line.length) {
+    const tok = line[i];
+    const m = tok.content.match(/^([ \t]+)([\s\S]*)$/);
+    if (!m) {
+      return { indent, tokens: line.slice(i) };
+    }
+    const ws = m[1].replace(/\t/g, "    ");
+    const rest = m[2];
+    indent += ws.length;
+    if (rest.length > 0) {
+      return {
+        indent,
+        tokens: [{ ...tok, content: rest }, ...line.slice(i + 1)],
+      };
+    }
+    i++;
+  }
+  return { indent, tokens: [] };
+}
+
+// ============================================================================
 // PDFRenderer Class
 // ============================================================================
 
@@ -133,27 +218,38 @@ class PDFRenderer {
   code(code: string, lang?: string): ReactNode {
     const blockStyle = this.getStyle("codeBlock") || {};
     const textStyle = this.getStyle("codeText");
+    const fontSize = getCodeFontSize(textStyle);
+    const charWidthPt = fontSize * MONO_CHAR_WIDTH_RATIO;
 
-    // Apply syntax highlighting if theme is available
-    if (this.syntaxTheme) {
-      const tokens = highlightCode(code, lang, this.syntaxTheme);
-      return (
-        <View key={this.getKey()} style={blockStyle} minPresenceAhead={20}>
-          <Text style={textStyle}>
-            {tokens.map((token: HighlightedToken, index: number) => (
-              <Text key={index} style={{ color: token.color }}>
-                {token.content}
-              </Text>
-            ))}
-          </Text>
-        </View>
-      );
-    }
+    // Tokenize (with syntax highlighting if available, otherwise as a single token).
+    const tokens: HighlightedToken[] = this.syntaxTheme
+      ? highlightCode(code, lang, this.syntaxTheme)
+      : [{ content: code, type: null, color: "#e2e8f0" }];
 
-    // Fallback to plain text rendering
+    const lines = splitTokensByNewline(tokens);
+
     return (
       <View key={this.getKey()} style={blockStyle} minPresenceAhead={20}>
-        <Text style={textStyle}>{code}</Text>
+        {lines.map((line, idx) => {
+          const { indent, tokens: bodyTokens } = extractLeadingIndent(line);
+          const lineStyle = indent > 0
+            ? Array.isArray(textStyle)
+              ? [...textStyle, { paddingLeft: indent * charWidthPt }]
+              : { ...(textStyle as object), paddingLeft: indent * charWidthPt }
+            : textStyle;
+
+          return (
+            <Text key={idx} style={lineStyle}>
+              {bodyTokens.length > 0
+                ? bodyTokens.map((token, ti) => (
+                    <Text key={ti} style={{ color: token.color }}>
+                      {token.content}
+                    </Text>
+                  ))
+                : NBSP /* preserve empty line height */}
+            </Text>
+          );
+        })}
       </View>
     );
   }
@@ -196,16 +292,22 @@ class PDFRenderer {
   // ==========================================================================
 
   table(children: ReactNode[]): ReactNode {
+    // minPresenceAhead pushes the table to the next page if there isn't
+    // enough vertical room here — avoids tables stranded at page bottom
+    // with only the header visible.
     return (
-      <Table key={this.getKey()} style={this.getStyle("table")}>
+      <Table key={this.getKey()} style={this.getStyle("table")} minPresenceAhead={60}>
         {children}
       </Table>
     );
   }
 
   tableHeaderRow(children: ReactNode): ReactNode {
+    // wrap={false} keeps the header row intact;
+    // minPresenceAhead={50} guarantees at least one body row follows
+    // the header on the same page (no orphan header).
     return (
-      <TH key={this.getKey()} style={this.getStyle("tableHeaderRow")}>
+      <TH key={this.getKey()} style={this.getStyle("tableHeaderRow")} wrap={false} minPresenceAhead={50}>
         {children}
       </TH>
     );
@@ -305,7 +407,11 @@ class PDFRenderer {
   image(src: string, alt: string): ReactNode {
     const url = joinBase(src, this.baseURL);
 
-    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    if (
+      !url.startsWith("http://") &&
+      !url.startsWith("https://") &&
+      !url.startsWith("data:")
+    ) {
       return null;
     }
 

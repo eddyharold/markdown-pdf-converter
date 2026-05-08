@@ -15,7 +15,7 @@ export function MarkdownPreview({ className }: MarkdownPreviewProps) {
 
   return (
     <div className={cn("h-full bg-muted/30 px-6 py-4 overflow-auto", className)}>
-      <div className="preview-content max-w-none" dangerouslySetInnerHTML={{ __html: preview }} />
+      <div className="preview-content max-w-none prose" dangerouslySetInnerHTML={{ __html: preview }} />
 
       {!preview && (
         <div className="h-full flex items-center justify-center text-muted-foreground">

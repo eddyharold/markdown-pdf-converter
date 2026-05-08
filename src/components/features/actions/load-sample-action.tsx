@@ -22,7 +22,7 @@ export function LoadSampleAction() {
   }, [setMarkdown, updateSettingBulk]);
 
   return (
-    <Button onClick={loadSample} aria-label="Load sample">
+    <Button onClick={loadSample} variant="outline" aria-label="Load sample">
       <BookOpen />
       Load sample
     </Button>

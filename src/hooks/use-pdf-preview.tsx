@@ -3,6 +3,7 @@ import * as Comlink from "comlink";
 import type { PDFPreviewWorker } from "@/workers/pdf-preview.worker";
 import type { PDFDocumentProps } from "@/components/features/pdf/pdf-document";
 import Worker from "@/workers/pdf-preview.worker?worker";
+import { preprocessMermaid } from "@/lib/mermaid-preprocess";
 
 export type PDFPreviewStatus = "idle" | "rendering" | "ready" | "error";
 
@@ -64,11 +65,17 @@ export function usePDFPreview(): UsePDFPreviewResult {
     setStatus("rendering");
     setError(null);
 
-    console.log("[usePDFPreview] Calling renderToUrl...");
+    console.log("[usePDFPreview] Preprocessing + Calling renderToUrl...");
 
-    api
-      .renderToUrl(input)
-      .then((url: string) => {
+    // Mermaid blocks need DOM access — run preprocessing in main thread
+    // before sending the markdown to the worker.
+    preprocessMermaid(input.markdown)
+      .then((processedMarkdown) => {
+        if (thisRenderId !== renderIdRef.current) return null;
+        return api.renderToUrl({ ...input, markdown: processedMarkdown });
+      })
+      .then((url: string | null) => {
+        if (url === null) return;
         if (thisRenderId !== renderIdRef.current) {
           URL.revokeObjectURL(url);
           return;
