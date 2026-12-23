@@ -5,7 +5,7 @@ export type ImageSizes = Record<string, { width: number; height: number }>;
 /** Title marking an image rendered at twice its display size (see mermaid-preprocess). */
 export const DOUBLE_DENSITY_TITLE = "@2x";
 
-export const isLoadableImage = (url: string) => /^(https?:\/\/|data:)/.test(url);
+const isLoadableImage = (url: string) => /^(https?:\/\/|data:)/.test(url);
 
 /** react-pdf only embeds PNG and JPEG. */
 async function isSupportedFormat(blob: Blob): Promise<boolean> {

@@ -15,7 +15,7 @@ import type { BookmarkSettings, SyntaxTheme } from "@/types/pdf";
 
 export type HeadingLevels = 1 | 2 | 3 | 4 | 5 | 6;
 
-export interface TableFlags {
+interface TableFlags {
   header?: boolean;
   align?: "center" | "left" | "right" | null;
 }
@@ -28,9 +28,9 @@ export interface BlockImage {
   density: number;
 }
 
-export type StyleSheet = Record<string, Style | Style[]>;
+type StyleSheet = Record<string, Style | Style[]>;
 
-export interface PDFRendererOptions {
+interface PDFRendererOptions {
   baseURL?: string;
   styles?: StyleSheet;
   bookmark?: BookmarkSettings;

@@ -13,12 +13,6 @@ export default defineConfig({
     }),
     tailwindcss(),
   ],
-  worker: {
-    format: "es",
-    plugins: () => [
-      // Don't include React plugin in workers to avoid @react-refresh issues
-    ],
-  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -35,7 +29,6 @@ export default defineConfig({
             "@radix-ui/react-checkbox",
             "@radix-ui/react-dialog",
             "@radix-ui/react-label",
-            "@radix-ui/react-scroll-area",
             "@radix-ui/react-select",
             "@radix-ui/react-separator",
             "@radix-ui/react-slot",

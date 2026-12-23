@@ -1,17 +1,5 @@
 import type { MarkedExtension, TokenizerAndRendererExtension } from "marked";
 
-export interface InlineMathToken {
-  type: "inlineMath";
-  raw: string;
-  text: string;
-}
-
-export interface BlockMathToken {
-  type: "blockMath";
-  raw: string;
-  text: string;
-}
-
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**

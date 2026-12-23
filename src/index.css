@@ -39,12 +39,6 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
 
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
-
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -77,12 +71,6 @@
   --destructive: oklch(0.6 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
 
-  --success: oklch(0.72 0.18 145);
-  --success-foreground: oklch(0.145 0 0);
-
-  --warning: oklch(0.78 0.16 75);
-  --warning-foreground: oklch(0.145 0 0);
-
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.72 0.18 145);
@@ -112,12 +100,6 @@
 
   --destructive: oklch(0.7 0.19 22);
   --destructive-foreground: oklch(0.985 0 0);
-
-  --success: oklch(0.78 0.18 145);
-  --success-foreground: oklch(0.145 0 0);
-
-  --warning: oklch(0.82 0.16 75);
-  --warning-foreground: oklch(0.145 0 0);
 
   --border: oklch(0.27 0.012 250);
   --input: oklch(0.27 0.012 250);
@@ -176,20 +158,4 @@ html {
 
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-muted-foreground/50;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.skeleton {
-  background: linear-gradient(90deg, var(--muted) 25%, var(--muted-foreground) 50%, var(--muted) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
 }

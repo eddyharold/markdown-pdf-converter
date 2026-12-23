@@ -313,20 +313,3 @@ export function highlightCode(code: string, lang: string | undefined, theme: Syn
     return createPlainTextToken(code, theme);
   }
 }
-
-/**
- * Check if a language is supported for syntax highlighting.
- * Handles both canonical names (e.g., "javascript") and aliases (e.g., "js").
- */
-export function isLanguageSupported(lang: string | undefined): boolean {
-  const normalizedLang = normalizeLanguage(lang);
-  if (!normalizedLang) return false;
-  return !!hljs.getLanguage(normalizedLang);
-}
-
-/**
- * Get list of supported languages
- */
-export function getSupportedLanguages(): string[] {
-  return hljs.listLanguages();
-}

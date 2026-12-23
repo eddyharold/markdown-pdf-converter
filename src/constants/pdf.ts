@@ -1,11 +1,11 @@
 import type { PDFFontFamily, PDFSettings, PDFThemeStyle, SyntaxTheme } from "@/types/pdf";
 
-export interface FontRegistration {
+interface FontRegistration {
   family: string;
   fonts: { src: string; fontWeight: number; fontStyle?: "italic" | "normal" }[];
 }
 
-export interface MonoFontRegistration {
+interface MonoFontRegistration {
   family: string;
   src: string;
   italicSrc?: string;

@@ -1,12 +1,8 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useTheme } from "@/hooks/use-theme";
 
-type Theme = "light" | "dark" | "system";
-
 interface ThemeContextType {
-  theme: Theme;
   resolvedTheme: "light" | "dark";
-  setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
 }
 
