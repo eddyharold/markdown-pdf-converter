@@ -1,0 +1,163 @@
+import katexCssUrl from "katex/dist/katex.min.css?url";
+import { PDF_FONTS, SYNTAX_THEME } from "@/constants/pdf";
+import { getMermaid } from "@/lib/mermaid-preprocess";
+import { renderHtml } from "@/lib/render-html";
+import { highlightCode } from "@/lib/syntax-highlighter";
+import { bindPunctuation, detectLanguage } from "@/lib/typography";
+import type { PDFFontFamily, PDFSettings } from "@/types/pdf";
+import printCss from "./print.css?raw";
+
+const codeLanguage = (code: Element) => code.className.match(/language-(\S+)/)?.[1];
+
+async function renderDiagrams(doc: Document) {
+  const blocks = [...doc.querySelectorAll("pre > code.language-mermaid")];
+  if (blocks.length === 0) return;
+
+  const mermaid = await getMermaid();
+  // One at a time: mermaid shares global state between renders
+  for (const [index, code] of blocks.entries()) {
+    try {
+      const { svg } = await mermaid.render(`mermaid-print-${Date.now()}-${index}`, code.textContent ?? "");
+      const figure = doc.createElement("div");
+      figure.className = "mermaid-diagram";
+      figure.innerHTML = svg;
+      code.parentElement?.replaceWith(figure);
+    } catch (error) {
+      // Keep the source visible so the user can fix it
+      console.error("[mermaid] render failed:", error);
+    }
+  }
+}
+
+async function renderMath(doc: Document) {
+  const formulas = [...doc.querySelectorAll(".math-inline, .math-block")];
+  if (formulas.length === 0) return false;
+
+  const { default: katex } = await import("katex");
+  for (const formula of formulas) {
+    const displayMode = formula.classList.contains("math-block");
+    const target = doc.createElement(displayMode ? "div" : "span");
+    if (displayMode) target.className = "math-block";
+    target.innerHTML = katex.renderToString(formula.textContent ?? "", { displayMode, throwOnError: false });
+    formula.replaceWith(target);
+  }
+  return true;
+}
+
+function highlightBlocks(doc: Document) {
+  for (const code of doc.querySelectorAll("pre > code")) {
+    const tokens = highlightCode(code.textContent ?? "", codeLanguage(code), SYNTAX_THEME);
+    code.replaceChildren(
+      ...tokens.map(({ content, color }) => {
+        const span = doc.createElement("span");
+        span.style.color = color;
+        span.textContent = content;
+        return span;
+      }),
+    );
+  }
+}
+
+function bindTextPunctuation(doc: Document) {
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.parentElement?.closest("pre, code, svg, .katex")) {
+      node.nodeValue = bindPunctuation(node.nodeValue ?? "");
+    }
+  }
+}
+
+function addCover(doc: Document, { title, subject, author, cover }: PDFSettings) {
+  const element = (tag: string, className: string, text = "") => {
+    const node = doc.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+  };
+
+  const heading = doc.createElement("div");
+  const accent = element("div", "accent");
+  accent.style.backgroundColor = cover.accentColor;
+  heading.append(element("h1", "", title), accent);
+  if (subject) heading.append(element("div", "subtitle", subject));
+
+  const details = doc.createElement("dl");
+  const addDetail = (label: string, value: string) => {
+    const group = doc.createElement("div");
+    group.append(element("dt", "", label), element("dd", "", value));
+    details.append(group);
+  };
+  if (cover.showAuthor && author) addDetail("Author", author);
+  if (cover.showDate) addDetail("Date", cover.customDate || new Date().toISOString().slice(0, 10));
+
+  const section = element("section", `cover ${cover.layout}`);
+  section.append(heading);
+  if (details.children.length > 0) section.append(details);
+  doc.body.prepend(section);
+}
+
+function fontCss(fontFamily: PDFFontFamily) {
+  const { registration, mono } = PDF_FONTS[fontFamily];
+  const face = (family: string, src: string, weight: number, style = "normal") =>
+    `@font-face { font-family: "${family}"; src: url("${src}"); font-weight: ${weight}; font-style: ${style}; }`;
+
+  const faces = registration?.fonts.map((font) => face(registration.family, font.src, font.fontWeight, font.fontStyle)) ?? [];
+  if (mono?.src) faces.push(face(mono.family, mono.src, 400));
+  if (mono?.italicSrc) faces.push(face(mono.family, mono.italicSrc, 400, "italic"));
+
+  const body = fontFamily === "Times-Roman" ? `"Times New Roman", serif` : `"${fontFamily}", Arial, sans-serif`;
+  const code = mono?.src ? `"${mono.family}", Consolas, monospace` : `Consolas, "Courier New", monospace`;
+  return `${faces.join("\n")}\nbody { font-family: ${body}; }\ncode, pre { font-family: ${code}; }`;
+}
+
+function pageCss({ pagination, cover }: PDFSettings) {
+  // CSS cannot subtract the cover from the total, so the total is left out when the
+  // cover is not counted: "3" rather than a wrong "3 / 10".
+  const skipCover = cover.enabled && !pagination.countCover;
+  const content = {
+    number: `counter(page)`,
+    "x-of-n": skipCover ? `counter(page)` : `counter(page) " / " counter(pages)`,
+    "page-x": `"Page " counter(page)`,
+    "page-x-of-n": skipCover ? `"Page " counter(page)` : `"Page " counter(page) " of " counter(pages)`,
+  }[pagination.format];
+
+  const number = pagination.enabled
+    ? `@bottom-${pagination.position} { content: ${content}; font: 9pt sans-serif; color: #64748b; }`
+    : "";
+  const hideOnCover = cover.enabled
+    ? `@page :first { ${skipCover ? "counter-increment: page 0;" : ""} @bottom-${pagination.position} { content: ""; } }`
+    : "";
+  // Defining the margin boxes keeps the browser from printing its own date, title and URL there
+  const emptyMargins = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"]
+    .map((box) => `@${box} { content: ""; }`)
+    .join(" ");
+  return `@page { size: A4; margin: 18mm 15mm; ${emptyMargins} ${number} }\n${hideOnCover}`;
+}
+
+/** Self-contained HTML page for the browser's own PDF engine. */
+export async function buildPrintHtml(markdown: string, settings: PDFSettings): Promise<string> {
+  // An inert document: nothing in it loads or runs while it is being prepared
+  const doc = new DOMParser().parseFromString(renderHtml(markdown), "text/html");
+
+  await renderDiagrams(doc);
+  const hasMath = await renderMath(doc);
+  highlightBlocks(doc);
+  bindTextPunctuation(doc);
+  if (settings.cover.enabled) addCover(doc, settings);
+
+  doc.documentElement.lang = detectLanguage(markdown);
+  doc.title = settings.fileName.replace(/\.pdf$/i, "");
+
+  if (hasMath) {
+    const link = doc.createElement("link");
+    link.rel = "stylesheet";
+    link.href = new URL(katexCssUrl, window.location.href).href;
+    doc.head.append(link);
+  }
+  const style = doc.createElement("style");
+  style.textContent = [fontCss(settings.fontFamily), pageCss(settings), printCss].join("\n");
+  doc.head.append(style);
+
+  return `<!DOCTYPE html>${doc.documentElement.outerHTML}`;
+}

@@ -7,6 +7,7 @@ import { UploadMarkdownAction } from "./components/features/actions/upload-markd
 import { LoadSampleAction } from "./components/features/actions/load-sample-action";
 import { PDFPreviewAction } from "./components/features/actions/pdf-preview-action";
 import { PDFExportAction } from "./components/features/actions/pdf-export-action";
+import { PrintAction } from "./components/features/actions/print-action";
 import { SettingsAction } from "./components/features/actions/settings-action";
 import { ResetEditorAction } from "./components/features/actions/reset-editor-action";
 
@@ -31,6 +32,7 @@ export function MarkdownPDFConverter() {
           <div className="flex gap-2">
             <PDFPreviewAction />
             <PDFExportAction />
+            <PrintAction />
             <SettingsAction />
           </div>
         </div>

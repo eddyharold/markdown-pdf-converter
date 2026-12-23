@@ -15,7 +15,7 @@ const MERMAID_BLOCK_RE = /^```mermaid[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gm;
 
 let mermaidInitialized = false;
 
-async function getMermaid() {
+export async function getMermaid() {
   const mod = await import("mermaid");
   const mermaid = mod.default;
   if (!mermaidInitialized) {
@@ -23,6 +23,8 @@ async function getMermaid() {
       startOnLoad: false,
       // Diagrams may come from an untrusted file: never allow scripts in labels.
       securityLevel: "strict",
+      // Otherwise an invalid diagram leaves an error drawing at the bottom of the app
+      suppressErrorRendering: true,
       theme: "default",
       fontSize: 14,
     });

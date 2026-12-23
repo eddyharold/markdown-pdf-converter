@@ -37,7 +37,7 @@ const inlineMath: TokenizerAndRendererExtension = {
     }
   },
   renderer(token) {
-    return `<code>${escapeHtml(token.text)}</code>`;
+    return `<code class="math-inline">${escapeHtml(token.text)}</code>`;
   },
 };
 
@@ -58,7 +58,7 @@ const blockMath: TokenizerAndRendererExtension = {
     }
   },
   renderer(token) {
-    return `<pre><code>${escapeHtml(token.text)}</code></pre>\n`;
+    return `<pre class="math-block"><code>${escapeHtml(token.text)}</code></pre>\n`;
   },
 };
 
