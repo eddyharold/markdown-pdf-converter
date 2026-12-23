@@ -7,6 +7,8 @@ import { withGlyphFallback } from "@/lib/pdf-fonts";
 import { MARGINS } from "@/constants/document-styles";
 import { LIGHT_SYNTAX_THEME, PDF_FONTS, SYNTAX_THEME } from "@/constants/pdf";
 import { styledTheme } from "@/lib/document-style";
+import { collectHeadingAnchors } from "@/lib/pdf-anchors";
+import { pagePoints } from "@/lib/pdf-page";
 import type { ImageSizes } from "@/lib/pdf-images";
 import type { PaginationSettings, PDFSettings, PDFThemeStyle } from "@/types/pdf";
 
@@ -80,11 +82,10 @@ function formatPageNumber(
   }
 }
 
-// Anchored with `top` (A4 is 842pt high): react-pdf does not draw a dynamic
-// <Text> anchored with `bottom` when the page sets a lineHeight.
+// Anchored with `top`: react-pdf does not draw a dynamic <Text> anchored with
+// `bottom` when the page sets a lineHeight.
 const paginationBaseStyle: Style = {
   position: "absolute",
-  top: 810,
   fontSize: 9,
   color: "#94a3b8",
 };
@@ -96,9 +97,10 @@ interface PageNumberProps {
   skip: number;
   /** Left and right page margin. */
   margin: number;
+  pageHeight: number;
 }
 
-const PageNumber = ({ pagination, fontFamily, skip, margin }: PageNumberProps) => {
+const PageNumber = ({ pagination, fontFamily, skip, margin, pageHeight }: PageNumberProps) => {
   const offset = pagination.countCover ? 0 : skip;
   const align: Style["textAlign"] =
     pagination.position === "left" ? "left" : pagination.position === "right" ? "right" : "center";
@@ -106,7 +108,7 @@ const PageNumber = ({ pagination, fontFamily, skip, margin }: PageNumberProps) =
   return (
     <Text
       fixed
-      style={{ ...paginationBaseStyle, left: margin, right: margin, fontFamily, textAlign: align }}
+      style={{ ...paginationBaseStyle, top: pageHeight - 32, left: margin, right: margin, fontFamily, textAlign: align }}
       render={({ pageNumber, totalPages }) =>
         formatPageNumber(pageNumber, totalPages, pagination.format, offset) ?? ""
       }
@@ -137,17 +139,34 @@ export const PDFDocumentContent = ({
   const styles = applyFontFamily(styledTheme(settings), settings, glyphFallback);
   const syntaxTheme = settings.codeTheme === "light" ? LIGHT_SYNTAX_THEME : SYNTAX_THEME;
   const margin = MARGINS[settings.margins].points;
-  const renderer = new PDFRenderer({ styles, bookmark: settings.bookmark, syntaxTheme, imageSizes });
-  const parser = new PDFParser({ renderer });
+  const size = pagePoints(settings);
+  const [, pageHeight] = size;
+  const anchors = collectHeadingAnchors(tokens);
+  const renderer = new PDFRenderer({
+    styles,
+    bookmark: settings.bookmark,
+    syntaxTheme,
+    imageSizes,
+    anchors: anchors.bySlug,
+    // Leaves room for the margins and a caption on a full page
+    maxImageHeight: Math.min(pageHeight - 142, pageHeight - 2 * margin - 50),
+  });
+  const parser = new PDFParser({ renderer, headingIds: anchors.byHeading });
   const { pagination } = settings;
   const showPagination = pagination?.enabled === true;
 
   if (!enablePageBreaks) {
     return (
-      <Page size="A4" wrap style={styles.page}>
+      <Page size={size} wrap style={styles.page}>
         <View>{parser.parse(tokens)}</View>
         {showPagination && pagination && (
-          <PageNumber pagination={pagination} fontFamily={fontFamily} skip={leadingPagesOffset} margin={margin} />
+          <PageNumber
+            pagination={pagination}
+            fontFamily={fontFamily}
+            skip={leadingPagesOffset}
+            margin={margin}
+            pageHeight={pageHeight}
+          />
         )}
       </Page>
     );
@@ -174,10 +193,16 @@ export const PDFDocumentContent = ({
   return (
     <>
       {pages.map((pageTokens, index) => (
-        <Page key={`page-${index}`} wrap size="A4" style={styles.page}>
+        <Page key={`page-${index}`} wrap size={size} style={styles.page}>
           {parser.parse(pageTokens)}
           {showPagination && pagination && (
-            <PageNumber pagination={pagination} fontFamily={fontFamily} skip={leadingPagesOffset} margin={margin} />
+            <PageNumber
+              pagination={pagination}
+              fontFamily={fontFamily}
+              skip={leadingPagesOffset}
+              margin={margin}
+              pageHeight={pageHeight}
+            />
           )}
         </Page>
       ))}

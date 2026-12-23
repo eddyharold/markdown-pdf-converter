@@ -1,6 +1,7 @@
 import { Document, Font } from "@react-pdf/renderer";
 import type { Token } from "marked";
 import { accentOf } from "@/lib/document-style";
+import { pagePoints } from "@/lib/pdf-page";
 import { bindPunctuation } from "@/lib/typography";
 import { parseMarkdown } from "@/lib/utils";
 import { PDFDocumentContent } from "./pdf-document-content";
@@ -91,6 +92,7 @@ export const PDFDocument = ({ markdown, settings, metadata, imageSizes }: PDFDoc
       {coverData && (
         <PDFCoverPage
           cover={coverData}
+          size={pagePoints(settings)}
           fontFamily={withGlyphFallback(settings.fontFamily, needsGlyphFallback(coverText))}
           titleFontFamily={withGlyphFallback(settings.headingFont || settings.fontFamily, needsGlyphFallback(coverText))}
         />

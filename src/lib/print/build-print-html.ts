@@ -1,7 +1,8 @@
 import katexCssUrl from "katex/dist/katex.min.css?url";
-import { MARGINS } from "@/constants/document-styles";
+import { MARGINS, PAPER_SIZES, pageSize } from "@/constants/document-styles";
 import { LIGHT_SYNTAX_THEME, PDF_FONTS, SYNTAX_THEME } from "@/constants/pdf";
 import { accentOf, styleCss } from "@/lib/document-style";
+import { createSlugger } from "@/lib/heading-anchors";
 import { getMermaid } from "@/lib/mermaid-preprocess";
 import { renderHtml } from "@/lib/render-html";
 import { highlightCode } from "@/lib/syntax-highlighter";
@@ -75,7 +76,17 @@ function highlightBlocks(doc: Document, theme: SyntaxTheme) {
   }
 }
 
-/** Web links open in a new tab, footnote links scroll within the page. */
+function addHeadingIds(doc: Document) {
+  const slug = createSlugger([...doc.querySelectorAll("[id]")].map((node) => node.id));
+  for (const heading of doc.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+    // An id written in the document stays
+    if (heading.id) continue;
+    const id = slug(heading.textContent ?? "");
+    if (id) heading.id = id;
+  }
+}
+
+/** Web links open in a new tab, links to a heading or footnote scroll within the page. */
 function prepareLinks(doc: Document) {
   const base = doc.createElement("base");
   // Without it, "#note" would resolve against the app's address and load the app in the frame
@@ -149,8 +160,13 @@ function fontCss({ fontFamily, headingFont }: PDFSettings) {
   return `${faces.join("\n")}\nbody { font-family: ${fontStack(fontFamily)}; }\ncode, pre { font-family: ${code}; }${headings}`;
 }
 
-function pageCss({ pagination, cover, margins }: PDFSettings) {
+/** Chromium prints into whole pixels, rounding up (measured for every paper and margin setting). */
+const printedPixels = (mm: number) => Math.ceil((mm * 96) / 25.4 + 0.02);
+
+function pageCss(settings: PDFSettings) {
+  const { pagination, cover, margins, paperSize, orientation } = settings;
   const { x, y } = MARGINS[margins];
+  const { width, height } = pageSize(settings);
   // CSS cannot subtract the cover from the total, so the total is left out when the
   // cover is not counted: "3" rather than a wrong "3 / 10".
   const skipCover = cover.enabled && !pagination.countCover;
@@ -172,8 +188,9 @@ function pageCss({ pagination, cover, margins }: PDFSettings) {
     .map((box) => `@${box} { content: ""; }`)
     .join(" ");
   // The variables lay out the preview and the cover, which `@page` does not reach
-  const variables = `:root { --margin-x: ${x}mm; --margin-y: ${y}mm; }`;
-  return `${variables}\n@page { size: A4; margin: ${y}mm ${x}mm; ${emptyMargins} ${number} }\n${hideOnCover}`;
+  const variables = `:root { --page-width: ${width}mm; --page-height: ${height}mm; --margin-x: ${x}mm; --margin-y: ${y}mm;
+  --content-width: ${printedPixels(width - 2 * x)}px; --content-height: ${printedPixels(height - 2 * y)}px; }`;
+  return `${variables}\n@page { size: ${PAPER_SIZES[paperSize].css} ${orientation}; margin: ${y}mm ${x}mm; ${emptyMargins} ${number} }\n${hideOnCover}`;
 }
 
 /** Self-contained HTML page for the browser's own PDF engine. */
@@ -181,6 +198,8 @@ export async function buildPrintHtml(markdown: string, settings: PDFSettings): P
   // An inert document: nothing in it loads or runs while it is being prepared
   const doc = new DOMParser().parseFromString(renderHtml(markdown), "text/html");
 
+  // First, while the headings still hold the text as written
+  addHeadingIds(doc);
   await renderDiagrams(doc);
   const hasMath = await renderMath(doc);
   highlightBlocks(doc, settings.codeTheme === "light" ? LIGHT_SYNTAX_THEME : SYNTAX_THEME);

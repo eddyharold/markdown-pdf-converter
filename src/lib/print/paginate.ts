@@ -1,3 +1,4 @@
+import { findAnchor } from "@/lib/heading-anchors";
 import type { PDFSettings } from "@/types/pdf";
 
 /**
@@ -32,8 +33,11 @@ function pageNumber({ pagination, cover }: PDFSettings, index: number, count: nu
 
 /** Takes over the body of a freshly written preview. `refresh` returns the number of pages. */
 export function paginate(page: Document, settings: PDFSettings) {
-  // Without its sheet, an in-page link would scroll to the wrong place
-  for (const link of page.querySelectorAll('a[href^="#"]')) link.removeAttribute("href");
+  // The browser would scroll to the hidden original, so these links are followed here instead
+  for (const link of page.querySelectorAll('a[href^="#"]')) {
+    link.setAttribute("data-target", link.getAttribute("href")!.slice(1));
+    link.removeAttribute("href");
+  }
 
   const element = (className: string) => {
     const node = page.createElement("div");
@@ -46,6 +50,8 @@ export function paginate(page: Document, settings: PDFSettings) {
   flow.style.columnGap = `${COLUMN_GAP_PX}px`;
   flow.append(...page.body.childNodes);
   const source = element("flow-source");
+  // Kept out of reach of the Tab key and screen readers
+  source.inert = true;
   source.append(flow);
   const sheets = element("sheets");
   // Sheets first, so that an id is found in a visible copy
@@ -84,6 +90,30 @@ export function paginate(page: Document, settings: PDFSettings) {
     );
     for (const sheet of sheets.children) observer.observe(sheet);
   };
+
+  /** Scrolls to the sheet, and the height on it, where a link's `#fragment` is printed. */
+  const scrollToFragment = (fragment: string) => {
+    const element = findAnchor(fragment, (id) => flow.querySelector(`#${CSS.escape(id)}`));
+    const target = element?.getClientRects()[0];
+    if (!target) return;
+
+    const start = flow.getBoundingClientRect();
+    // A pixel of slack: a column's left edge can measure a hair short of a whole stride
+    const index = Math.floor((target.left - start.left + 1) / stride);
+    const sheet = sheets.children[index] as HTMLElement | undefined;
+    if (!sheet) return;
+
+    fill(index);
+    const { offsetTop } = sheet.querySelector<HTMLElement>(":scope > .flow")!;
+    // A little above the target, so that it does not touch the edge
+    page.documentElement.scrollTop = sheet.offsetTop + offsetTop + target.top - start.top - 24;
+  };
+
+  sheets.addEventListener("click", (event) => {
+    // Not `instanceof`: the node belongs to the frame, which has its own `Element`
+    const link = (event.target as Element).closest("[data-target]");
+    if (link) scrollToFragment(link.getAttribute("data-target")!);
+  });
 
   /** Fills the sheets on screen at once, so that typing does not make them flash. */
   const fillVisible = () => {

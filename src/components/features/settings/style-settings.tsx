@@ -3,7 +3,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ACCENT_COLORS, CODE_THEMES, DOCUMENT_STYLES, MARGINS, SPACINGS, TEXT_SIZES } from "@/constants/document-styles";
+import {
+  ACCENT_COLORS,
+  CODE_THEMES,
+  DOCUMENT_STYLES,
+  MARGINS,
+  ORIENTATIONS,
+  PAPER_SIZES,
+  SPACINGS,
+  TEXT_SIZES,
+} from "@/constants/document-styles";
 import { PDF_FONTS } from "@/constants/pdf";
 import { cn } from "@/lib/utils";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
@@ -140,6 +149,18 @@ export function StyleSettings() {
         options={SPACINGS}
         value={settings.spacing}
         onChange={(value) => updateSetting("spacing", value)}
+      />
+      <Choice
+        label="Paper size"
+        options={PAPER_SIZES}
+        value={settings.paperSize}
+        onChange={(value) => updateSetting("paperSize", value)}
+      />
+      <Choice
+        label="Orientation"
+        options={ORIENTATIONS}
+        value={settings.orientation}
+        onChange={(value) => updateSetting("orientation", value)}
       />
       <Choice
         label="Page margins"

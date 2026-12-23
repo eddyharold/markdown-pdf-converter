@@ -69,9 +69,10 @@ blockquote > :last-child, .markdown-alert > :last-child { margin-bottom: 0; }
 .markdown-alert-caution { border-color: #ef4444; background: #fef2f2; }
 .markdown-alert-caution .markdown-alert-title { color: #dc2626; }
 
-img { max-width: 100%; max-height: 240mm; break-inside: avoid; }
+/* 240mm on A4, and no taller than a landscape page */
+img { max-width: 100%; max-height: calc(var(--page-height) - 57mm); break-inside: avoid; }
 .mermaid-diagram { margin: 10pt 0; text-align: center; break-inside: avoid; }
-.mermaid-diagram svg { max-width: 100%; max-height: 240mm; height: auto; }
+.mermaid-diagram svg { max-width: 100%; max-height: calc(var(--page-height) - 57mm); height: auto; }
 .math-block { margin: 10pt 0; text-align: center; break-inside: avoid; }
 
 hr { margin: 14pt 0; border: 0; border-top: 0.75pt solid #e5e7eb; }
@@ -82,7 +83,7 @@ hr.page-break { margin: 0; border: 0; height: 0; break-after: page; }
 [data-footnote-backref] { display: none; }
 [data-footnote-ref] { text-decoration: none; }
 
-.cover { height: calc(292mm - 2 * var(--margin-y)); display: flex; flex-direction: column; justify-content: space-between; break-after: page; hyphens: manual; }
+.cover { height: calc(var(--page-height) - 5mm - 2 * var(--margin-y)); display: flex; flex-direction: column; justify-content: space-between; break-after: page; hyphens: manual; }
 .cover h1 { margin: 60pt 0 16pt; font-size: 36pt; line-height: 1.15; color: #0f172a; }
 .cover .accent { width: 64pt; height: 4pt; margin-bottom: 24pt; }
 .cover .subtitle { font-size: 16pt; line-height: 1.4; color: #475569; }
@@ -99,9 +100,9 @@ hr.page-break { margin: 0; border: 0; height: 0; break-after: page; }
   html { background: #e5e7eb; }
   body { padding: 24px 0; }
   .sheets { display: flex; flex-direction: column; gap: 24px; }
-  .sheet { position: relative; flex-shrink: 0; width: 210mm; height: 297mm; margin: 0 auto; overflow: hidden; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
+  .sheet { position: relative; flex-shrink: 0; width: var(--page-width); height: var(--page-height); margin: 0 auto; overflow: clip; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
   /* One column per page, the size of the printed area */
-  .flow { width: calc(210mm - 2 * var(--margin-x)); height: calc(297mm - 2 * var(--margin-y)); column-count: 1; column-fill: auto; }
+  .flow { width: var(--content-width); height: var(--content-height); column-count: 1; column-fill: auto; }
   .flow-source { position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: hidden; }
   .sheet > .flow { position: absolute; top: var(--margin-y); left: var(--margin-x); }
   /* What `body > :first-child` and the page breaks do in print */
@@ -109,6 +110,8 @@ hr.page-break { margin: 0; border: 0; height: 0; break-after: page; }
   .flow hr.page-break, .flow .cover { break-after: column; }
   /* Printing repeats a table's header on each page; columns only do if it cannot break */
   .flow thead { break-inside: avoid; }
+  /* In-page links have no `href` here, see `paginate.ts` */
+  a:where([data-target]) { text-decoration: underline; cursor: pointer; }
   .page-number { position: absolute; bottom: 0; left: var(--margin-x); right: var(--margin-x); height: var(--margin-y); display: flex; align-items: center; justify-content: center; font: 9pt sans-serif; color: #64748b; }
   .page-number.left { justify-content: flex-start; }
   .page-number.right { justify-content: flex-end; }

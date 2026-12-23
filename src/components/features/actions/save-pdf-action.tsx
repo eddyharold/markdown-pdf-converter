@@ -85,6 +85,9 @@ export function SavePDFAction() {
               Under <strong>Destination</strong>, choose <strong>Save as PDF</strong> (or “Save to PDF”).
             </li>
             <li>
+              Leave <strong>Paper size</strong> and <strong>Margins</strong> as they are, so the pages match the preview.
+            </li>
+            <li>
               Click <strong>Save</strong> and pick a folder.
             </li>
           </ol>

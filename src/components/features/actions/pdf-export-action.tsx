@@ -18,7 +18,7 @@ export function PDFExportAction() {
         </Button>
       </TooltipTrigger>
       <TooltipContent className="max-w-64">
-        One click, but a simpler layout than the preview: no formulas or flowcharts
+        One click, but a simpler layout: no formulas or flowcharts, and pages may break differently from the preview
       </TooltipContent>
     </Tooltip>
   );

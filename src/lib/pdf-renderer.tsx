@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { bindPunctuation } from "./typography";
 import { joinBase } from "./utils";
+import { findAnchor } from "./heading-anchors";
 import type { ImageSizes } from "./pdf-images";
 import { highlightCode, type HighlightedToken } from "./syntax-highlighter";
 import type { BookmarkSettings, SyntaxTheme } from "@/types/pdf";
@@ -36,6 +37,10 @@ interface PDFRendererOptions {
   bookmark?: BookmarkSettings;
   syntaxTheme?: SyntaxTheme;
   imageSizes?: ImageSizes;
+  /** Link fragment to the destination it leads to. */
+  anchors?: Map<string, string>;
+  /** In points. */
+  maxImageHeight?: number;
 }
 
 // ============================================================================
@@ -66,7 +71,7 @@ const NO_HYPHENATION = 10000;
 const PX_TO_PT = 0.75;
 
 // Leaves room for the caption on a full A4 page.
-const MAX_IMAGE_HEIGHT = 700;
+const DEFAULT_MAX_IMAGE_HEIGHT = 700;
 
 function getCodeFontSize(textStyle: Style | Style[] | undefined): number {
   const fallback = 9;
@@ -143,6 +148,8 @@ class PDFRenderer {
   private bookmark: BookmarkSettings;
   private syntaxTheme: SyntaxTheme | undefined;
   private imageSizes: ImageSizes;
+  private anchors: Map<string, string>;
+  private maxImageHeight: number;
 
   constructor(options: PDFRendererOptions = {}) {
     this.baseURL = options.baseURL;
@@ -150,6 +157,8 @@ class PDFRenderer {
     this.bookmark = options.bookmark || { enabled: false, levels: [] };
     this.syntaxTheme = options.syntaxTheme;
     this.imageSizes = options.imageSizes || {};
+    this.anchors = options.anchors ?? new Map();
+    this.maxImageHeight = options.maxImageHeight ?? DEFAULT_MAX_IMAGE_HEIGHT;
   }
 
   // ==========================================================================
@@ -216,12 +225,18 @@ class PDFRenderer {
    * Renders a section with a heading and its content.
    * Wraps content in a View with bookmark prop to establish proper hierarchy.
    */
-  section(headingChildren: ReactNode, level: HeadingLevels, content: ReactNode[]): ReactNode {
+  section(headingChildren: ReactNode, level: HeadingLevels, content: ReactNode[], id?: string): ReactNode {
     const headingStyle = this.getStyle(`h${level}`) || this.getStyle("h4");
     const shouldBookmark = this.shouldAddBookmark(level);
 
     const heading = (
-      <Text key={this.getKey()} style={headingStyle} minPresenceAhead={40} {...this.lineBreakProps(headingChildren)}>
+      <Text
+        key={this.getKey()}
+        id={id}
+        style={headingStyle}
+        minPresenceAhead={40}
+        {...this.lineBreakProps(headingChildren)}
+      >
         {headingChildren}
       </Text>
     );
@@ -447,17 +462,16 @@ class PDFRenderer {
   link(href: string, children: ReactNode): ReactNode {
     const url = joinBase(href, this.baseURL);
 
-    // Anchor-only links don't work in PDFs — render as plain text
+    let src = url;
     if (url.startsWith("#")) {
-      return (
-        <Text key={this.getKey()}>
-          {children}
-        </Text>
-      );
+      const destination = findAnchor(url.slice(1), (id) => this.anchors.get(id));
+      // A link that leads nowhere stays plain text
+      if (!destination) return <Text key={this.getKey()}>{children}</Text>;
+      src = `#${destination}`;
     }
 
     return (
-      <Link key={this.getKey()} src={url} style={this.getStyle("link")}>
+      <Link key={this.getKey()} src={src} style={this.getStyle("link")}>
         {children}
       </Link>
     );
@@ -478,6 +492,8 @@ class PDFRenderer {
         key={this.getKey()}
         style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 6, marginVertical: 8 }}
         minPresenceAhead={30}
+        // A lone image moves to the next page: react-pdf would squash it into the space left
+        wrap={images.length > 1}
       >
         {images.map(({ src, alt, link, density }) => {
           const url = joinBase(src, this.baseURL);
@@ -485,7 +501,7 @@ class PDFRenderer {
           if (!size) return this.missingImage(src, alt);
 
           const naturalWidth = (size.width * PX_TO_PT) / density;
-          const width = Math.min(naturalWidth, (MAX_IMAGE_HEIGHT * size.width) / size.height);
+          const width = Math.min(naturalWidth, (this.maxImageHeight * size.width) / size.height);
           const image = <Image src={url} style={{ width: "100%" }} />;
 
           return (

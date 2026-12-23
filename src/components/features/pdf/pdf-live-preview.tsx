@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { pageSize } from "@/constants/document-styles";
 import type { PreviewPages } from "@/lib/print/paginate";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
 const UPDATE_DELAY_MS = 150;
-/** An A4 page (210mm) at 96 dpi, plus the grey area around it. */
-const PAGE_VIEW_WIDTH = 794 + 48;
+/** The grey area beside the page. */
+const PAGE_GUTTER = 48;
 /** Below this the text is too small to read: the page scrolls sideways instead. */
 const MIN_SCALE = 0.45;
 
@@ -95,7 +96,9 @@ export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
     setIsFrameReady(true);
   };
 
-  const scale = Math.min(1, Math.max(MIN_SCALE, size.width / PAGE_VIEW_WIDTH));
+  // Millimetres to CSS pixels, at 96 dpi
+  const viewWidth = (pageSize(settings).width * 96) / 25.4 + PAGE_GUTTER;
+  const scale = Math.min(1, Math.max(MIN_SCALE, size.width / viewWidth));
 
   return (
     <div ref={containerRef} className="relative h-full overflow-hidden">

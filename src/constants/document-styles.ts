@@ -1,4 +1,4 @@
-import type { CodeTheme, DocumentStyleId, Margins, PDFFontFamily, PDFSettings, Spacing, TextSize } from "@/types/pdf";
+import type { CodeTheme, DocumentStyleId, Margins, Orientation, PaperSize, PDFFontFamily, PDFSettings, Spacing, TextSize } from "@/types/pdf";
 
 /** Sizes and spacing are in points. */
 export interface HeadingStyle {
@@ -190,6 +190,23 @@ export const MARGINS: Record<Margins, { label: string; x: number; y: number; poi
   normal: { label: "Normal", x: 15, y: 18, points: 40 },
   wide: { label: "Wide", x: 24, y: 25, points: 64 },
 };
+
+/** Portrait, in millimetres. `css` is the name `@page` knows the size by. */
+export const PAPER_SIZES: Record<PaperSize, { label: string; css: string; width: number; height: number }> = {
+  a4: { label: "A4", css: "A4", width: 210, height: 297 },
+  letter: { label: "US Letter", css: "letter", width: 215.9, height: 279.4 },
+};
+
+export const ORIENTATIONS: Record<Orientation, { label: string }> = {
+  portrait: { label: "Portrait" },
+  landscape: { label: "Landscape" },
+};
+
+/** The page as it is turned, in millimetres. */
+export function pageSize({ paperSize, orientation }: Pick<PDFSettings, "paperSize" | "orientation">) {
+  const { width, height } = PAPER_SIZES[paperSize];
+  return orientation === "landscape" ? { width: height, height: width } : { width, height };
+}
 
 export const CODE_THEMES: Record<CodeTheme, { label: string; background: string; color: string; border?: string }> = {
   dark: { label: "Dark", background: "#1e293b", color: "#e2e8f0" },

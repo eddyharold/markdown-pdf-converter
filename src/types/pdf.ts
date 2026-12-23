@@ -59,6 +59,8 @@ export type DocumentStyleId =
 export type TextSize = "small" | "normal" | "large";
 export type Spacing = "compact" | "normal" | "relaxed";
 export type Margins = "narrow" | "normal" | "wide";
+export type PaperSize = "a4" | "letter";
+export type Orientation = "portrait" | "landscape";
 export type CodeTheme = "dark" | "light";
 
 export interface PDFSettings {
@@ -75,6 +77,8 @@ export interface PDFSettings {
   textSize: TextSize;
   spacing: Spacing;
   margins: Margins;
+  paperSize: PaperSize;
+  orientation: Orientation;
   justify: boolean;
   codeTheme: CodeTheme;
   bookmark: BookmarkSettings;

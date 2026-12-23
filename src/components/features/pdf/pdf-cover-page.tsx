@@ -13,9 +13,13 @@ export interface CoverData {
 
 interface PDFCoverPageProps {
   cover: CoverData;
+  /** Width and height in points. */
+  size: [number, number];
   fontFamily: string | string[];
   titleFontFamily: string | string[];
 }
+
+type LayoutProps = Omit<PDFCoverPageProps, "size">;
 
 const baseStyles: Record<string, Style> = {
   page: {
@@ -105,7 +109,7 @@ const baseStyles: Record<string, Style> = {
   },
 };
 
-const MinimalLayout = ({ cover, fontFamily, titleFontFamily }: PDFCoverPageProps) => {
+const MinimalLayout = ({ cover, fontFamily, titleFontFamily }: LayoutProps) => {
   const titleStyle = { ...baseStyles.title, fontFamily: titleFontFamily };
   const subtitleStyle = { ...baseStyles.subtitle, fontFamily };
   const metaLabelStyle = { ...baseStyles.metaLabel, fontFamily };
@@ -141,7 +145,7 @@ const MinimalLayout = ({ cover, fontFamily, titleFontFamily }: PDFCoverPageProps
   );
 };
 
-const CenteredLayout = ({ cover, fontFamily, titleFontFamily }: PDFCoverPageProps) => {
+const CenteredLayout = ({ cover, fontFamily, titleFontFamily }: LayoutProps) => {
   const titleStyle = { ...baseStyles.titleCentered, fontFamily: titleFontFamily };
   const subtitleStyle = { ...baseStyles.subtitleCentered, fontFamily };
   const metaLabelStyle = { ...baseStyles.metaLabel, fontFamily, textAlign: "center" as const };
@@ -173,14 +177,14 @@ const CenteredLayout = ({ cover, fontFamily, titleFontFamily }: PDFCoverPageProp
   );
 };
 
-export const PDFCoverPage = ({ cover, fontFamily, titleFontFamily }: PDFCoverPageProps) => {
+export const PDFCoverPage = ({ cover, size, fontFamily, titleFontFamily }: PDFCoverPageProps) => {
   const pageStyle =
     cover.layout === "centered"
       ? [baseStyles.page, baseStyles.pageCentered]
       : [baseStyles.page, baseStyles.pageMinimal];
 
   return (
-    <Page size="A4" style={pageStyle}>
+    <Page size={size} style={pageStyle}>
       {cover.layout === "centered" ? (
         <CenteredLayout cover={cover} fontFamily={fontFamily} titleFontFamily={titleFontFamily} />
       ) : (

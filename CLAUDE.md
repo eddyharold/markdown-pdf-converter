@@ -68,7 +68,7 @@ Vite `manualChunks` splits react-vendor, react-pdf, and radix-ui into separate b
 - **Bookmarks**: Configurable heading levels (1-6), Quick download only.
 - **Fonts**: `PDF_FONTS` (`src/constants/pdf.ts`), Roboto by default, loaded from a CDN by both PDF paths. Each needs regular, italic and bold. DejaVu Sans Mono for code blocks in Quick download.
 - **Saved settings**: a new default does not reach existing drafts on its own. Add an upgrade step in `src/lib/saved-document.ts`.
-- **Settings shape**: `PDFSettings` contains `fileName`, `title`, `author`, `subject`, `fontFamily`, `style`, `headingFont`, `accentColor`, `textSize`, `spacing`, `margins`, `justify`, `codeTheme`, `bookmark`, `cover`, `pagination`.
+- **Settings shape**: `PDFSettings` contains `fileName`, `title`, `author`, `subject`, `fontFamily`, `style`, `headingFont`, `accentColor`, `textSize`, `spacing`, `margins`, `paperSize`, `orientation`, `justify`, `codeTheme`, `bookmark`, `cover`, `pagination`.
 - **Offline**: `pwa/service-worker-plugin.ts` writes `sw.js` at build time. It only runs in production, so check offline behaviour with `npm run build` and `npm run preview`. Add any new CDN host to `ASSET_HOSTS` in `pwa/service-worker.js`.
 - No backend, no environment variables — fully client-side, all config is hardcoded or prop-driven.
 

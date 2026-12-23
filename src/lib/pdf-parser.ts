@@ -7,6 +7,8 @@ import { unescape } from "./utils";
 
 interface PDFParserOptions {
   renderer: PDFRenderer;
+  /** Where links to each heading lead. */
+  headingIds?: Map<Tokens.Heading, string>;
 }
 
 interface Section {
@@ -64,9 +66,11 @@ function splitImageLines(tokens: Token[] = []): InlineLine[] {
 
 class PDFParser {
   private renderer: PDFRenderer;
+  private headingIds: Map<Tokens.Heading, string>;
 
   constructor(options: PDFParserOptions) {
     this.renderer = options.renderer;
+    this.headingIds = options.headingIds ?? new Map();
   }
 
   /**
@@ -117,7 +121,8 @@ class PDFParser {
     if (section.headingToken) {
       const level = section.headingToken.depth as HeadingLevels;
       const headingContent = this.parseInline(section.headingToken.tokens);
-      return this.renderer.section(headingContent, level, [...contentNodes, ...childNodes]);
+      const id = this.headingIds.get(section.headingToken);
+      return this.renderer.section(headingContent, level, [...contentNodes, ...childNodes], id);
     }
 
     // No heading - just return content and children

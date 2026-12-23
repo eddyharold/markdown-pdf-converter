@@ -201,6 +201,8 @@ export const DEFAULT_SETTINGS: PDFSettings = {
   textSize: "normal",
   spacing: "normal",
   margins: "normal",
+  paperSize: "a4",
+  orientation: "portrait",
   justify: false,
   codeTheme: "dark",
   bookmark: {

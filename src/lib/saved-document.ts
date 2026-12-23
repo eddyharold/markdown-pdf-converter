@@ -1,4 +1,13 @@
-import { CODE_THEMES, DOCUMENT_STYLES, MARGINS, SPACINGS, styleLook, TEXT_SIZES } from "@/constants/document-styles";
+import {
+  CODE_THEMES,
+  DOCUMENT_STYLES,
+  MARGINS,
+  ORIENTATIONS,
+  PAPER_SIZES,
+  SPACINGS,
+  styleLook,
+  TEXT_SIZES,
+} from "@/constants/document-styles";
 import { DEFAULT_SETTINGS, PDF_FONTS } from "@/constants/pdf";
 import { DEFAULT_NAMES } from "@/lib/document-names";
 import type { PDFSettings } from "@/types/pdf";
@@ -44,6 +53,8 @@ function dropUnknownValues(settings: PDFSettings) {
   if (!(settings.textSize in TEXT_SIZES)) settings.textSize = DEFAULT_SETTINGS.textSize;
   if (!(settings.spacing in SPACINGS)) settings.spacing = DEFAULT_SETTINGS.spacing;
   if (!(settings.margins in MARGINS)) settings.margins = DEFAULT_SETTINGS.margins;
+  if (!(settings.paperSize in PAPER_SIZES)) settings.paperSize = DEFAULT_SETTINGS.paperSize;
+  if (!(settings.orientation in ORIENTATIONS)) settings.orientation = DEFAULT_SETTINGS.orientation;
   if (!(settings.codeTheme in CODE_THEMES)) settings.codeTheme = DEFAULT_SETTINGS.codeTheme;
   // It is written into a style sheet
   if (!/^(#[0-9a-f]{6})?$/i.test(settings.accentColor)) settings.accentColor = "";

@@ -1,3 +1,4 @@
+import { pageSize } from "@/constants/document-styles";
 import type { PDFSettings } from "@/types/pdf";
 import { buildPrintHtml } from "./build-print-html";
 
@@ -17,7 +18,8 @@ export async function printDocument(markdown: string, settings: PDFSettings): Pr
   // No allow-scripts: the document is untrusted and needs none
   frame.setAttribute("sandbox", "allow-same-origin allow-modals");
   // Off-screen rather than display:none, so fonts and images load
-  frame.style.cssText = "position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;visibility:hidden";
+  const { width, height } = pageSize(settings);
+  frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}mm;height:${height}mm;border:0;visibility:hidden`;
 
   await new Promise<void>((resolve) => {
     frame.onload = () => resolve();
