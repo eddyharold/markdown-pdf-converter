@@ -51,6 +51,10 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
             <h3 className="text-sm font-semibold mb-3">Special Features</h3>
             <div className="space-y-3 text-sm text-muted-foreground">
               <div>
+                <p className="font-medium text-foreground">Pasting</p>
+                <p>Formatted text from Word, Google Docs or a web page is pasted as Markdown.</p>
+              </div>
+              <div>
                 <p className="font-medium text-foreground">Page Breaks</p>
                 <p>
                   Use <code className="bg-muted px-1.5 py-0.5 rounded text-xs">~~~</code> on a line by itself to insert

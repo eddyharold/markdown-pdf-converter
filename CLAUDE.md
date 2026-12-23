@@ -65,6 +65,7 @@ Vite `manualChunks` splits react-vendor, react-pdf, and radix-ui into separate b
 
 - **Theme**: `PDF_THEME` (`src/constants/pdf.ts`, react-pdf) and `print.css` are the "Report" style: keep them visually close. Other styles are defined once in `src/constants/document-styles.ts` and turned into both by `src/lib/document-style.ts`.
 - **Page breaks**: `~~~` horizontal rule syntax triggers manual page breaks in PDF output.
+- **Pasting**: `src/lib/html-to-markdown.ts` turns Word, Google Docs and web page HTML into Markdown; `src/hooks/use-rich-paste.ts` decides when to use it.
 - **Bookmarks**: Configurable heading levels (1-6), Quick download only.
 - **Fonts**: `PDF_FONTS` (`src/constants/pdf.ts`), Roboto by default, loaded from a CDN by both PDF paths. Each needs regular, italic and bold. DejaVu Sans Mono for code blocks in Quick download.
 - **Saved settings**: a new default does not reach existing drafts on its own. Add an upgrade step in `src/lib/saved-document.ts`.
