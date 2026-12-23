@@ -4,7 +4,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useExportPDF } from "@/hooks/use-export-pdf";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
-/** Direct download with the react-pdf engine, whose layout is simpler than the preview. */
 export function PDFExportAction() {
   const { canExport } = useMarkdownPDF();
   const { exportPDF, isExporting } = useExportPDF();

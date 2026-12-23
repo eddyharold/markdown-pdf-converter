@@ -6,8 +6,6 @@ export function MarkdownEditor() {
   const { markdown, setMarkdown, startNewText } = useMarkdownPDF();
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
-  // Paste, cut, delete or typing over everything: all of them replace the document.
-  // The native event, because React's `onBeforeInput` only reports typed text.
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;

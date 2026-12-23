@@ -18,7 +18,6 @@ import { cn } from "@/lib/utils";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 import type { PDFFontFamily } from "@/types/pdf";
 
-/** Radix Select has no empty value, so this stands for "no separate heading font". */
 const SAME_AS_TEXT = "same";
 
 const FONTS = Object.entries(PDF_FONTS) as [PDFFontFamily, (typeof PDF_FONTS)[PDFFontFamily]][];

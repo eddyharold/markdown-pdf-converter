@@ -7,7 +7,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { shortcutLabel, useShortcut } from "@/hooks/use-shortcut";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
-// Ctrl + P too: the browser would otherwise print the app itself
 const SHORTCUT_KEYS = ["e", "p"];
 const GUIDE_SEEN_KEY = "md-to-pdf:save-guide-seen";
 

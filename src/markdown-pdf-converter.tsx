@@ -25,7 +25,6 @@ const plural = (count: number, word: string) => `${count.toLocaleString()} ${wor
 export function MarkdownPDFConverter() {
   const { markdown, canExport, isSaved } = useMarkdownPDF();
   const { resolvedTheme } = useThemeContext();
-  // Small screens show one side at a time, or both while the document is empty
   const [view, setView] = useState<View>("write");
   useLaunchedFiles();
   const [pageCount, setPageCount] = useState(0);

@@ -2,7 +2,6 @@ import { LoadSampleAction } from "../actions/load-sample-action";
 
 const STEPS = ["Write or open a Markdown file", "Check the preview", "Save it as a PDF"];
 
-/** Shown in place of the preview while the editor is empty. */
 export function WelcomePanel() {
   return (
     <div className="flex h-full overflow-auto p-6">

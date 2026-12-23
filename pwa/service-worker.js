@@ -1,23 +1,17 @@
 /* global __VERSION__, __FILES__ */
-// Makes the app work offline. The two constants are filled in at build time by `service-worker-plugin.ts`.
 
 const APP_CACHE = `md-to-pdf-app-${__VERSION__}`;
-/** Kept across versions: the URLs are pinned, so a cached file never goes out of date. */
 const ASSET_CACHE = "md-to-pdf-fonts";
-/** Fonts, and the emoji of "Quick download". */
 const ASSET_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(APP_CACHE)
-      // "reload" skips the HTTP cache, which may still hold the previous version
       .then((cache) => cache.addAll(__FILES__.map((url) => new Request(url, { cache: "reload" })))),
   );
 });
 
-// No `skipWaiting`: a new version waits until the app is closed, so that open
-// pages never lose the files they have yet to load.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
@@ -48,7 +42,6 @@ async function appFile(request) {
   return (await cache.match(request, { ignoreVary: true })) ?? fetch(request);
 }
 
-/** The newest page when online, the installed one otherwise. */
 async function appPage(request) {
   try {
     return await fetch(request);

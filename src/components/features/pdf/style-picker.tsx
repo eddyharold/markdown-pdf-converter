@@ -4,12 +4,10 @@ import { cn } from "@/lib/utils";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 import type { DocumentStyleId } from "@/types/pdf";
 
-/** One-click choice of the look of the PDF, shown above the preview. */
 export function StylePicker() {
   const { settings, updateSetting } = useMarkdownPDF();
 
   const choose = (id: DocumentStyleId) => {
-    // Clicking the current style again keeps the adjustments made in the settings
     if (id === settings.style) return;
     const look = styleLook(id);
     updateSetting("style", look.style);

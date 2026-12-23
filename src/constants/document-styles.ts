@@ -1,6 +1,5 @@
 import type { CodeTheme, DocumentStyleId, Margins, Orientation, PaperSize, PDFFontFamily, PDFSettings, Spacing, TextSize } from "@/types/pdf";
 
-/** Sizes and spacing are in points. */
 export interface HeadingStyle {
   size: number;
   marginTop: number;
@@ -8,25 +7,20 @@ export interface HeadingStyle {
   weight?: 400 | 700;
   centered?: boolean;
   uppercase?: boolean;
-  /** Written in the accent colour rather than near-black. */
   accented?: boolean;
-  /** A line in the accent colour under the heading. */
   rule?: boolean;
 }
 
 interface DocumentStyle {
   label: string;
-  // The look: applied when the style is picked, the settings can change it afterwards
   font: PDFFontFamily;
   headingFont?: PDFFontFamily;
   justify?: boolean;
   codeTheme?: CodeTheme;
-  // The rules: see `lib/document-style.ts`
   accent: string;
   size: number;
   lineHeight: number;
   paragraphSpacing: number;
-  /** Left out: the headings of `print.css` and `PDF_THEME`. */
   headings?: { h1: HeadingStyle; h2: HeadingStyle; h3: HeadingStyle };
   tableHeader?: string;
 }
@@ -159,7 +153,6 @@ export const DOCUMENT_STYLES: Record<DocumentStyleId, DocumentStyle> = {
   },
 };
 
-/** The settings that picking a style replaces. Size, spacing and margins are kept. */
 export function styleLook(id: DocumentStyleId) {
   const { font, headingFont, justify, codeTheme } = DOCUMENT_STYLES[id];
   return {
@@ -184,14 +177,12 @@ export const SPACINGS: Record<Spacing, { label: string; lineHeightChange: number
   relaxed: { label: "Relaxed", lineHeightChange: 0.25 },
 };
 
-/** `x` and `y` in millimetres for the printed page, `points` for react-pdf. */
 export const MARGINS: Record<Margins, { label: string; x: number; y: number; points: number }> = {
   narrow: { label: "Narrow", x: 10, y: 12, points: 28 },
   normal: { label: "Normal", x: 15, y: 18, points: 40 },
   wide: { label: "Wide", x: 24, y: 25, points: 64 },
 };
 
-/** Portrait, in millimetres. `css` is the name `@page` knows the size by. */
 export const PAPER_SIZES: Record<PaperSize, { label: string; css: string; width: number; height: number }> = {
   a4: { label: "A4", css: "A4", width: 210, height: 297 },
   letter: { label: "US Letter", css: "letter", width: 215.9, height: 279.4 },
@@ -202,7 +193,6 @@ export const ORIENTATIONS: Record<Orientation, { label: string }> = {
   landscape: { label: "Landscape" },
 };
 
-/** The page as it is turned, in millimetres. */
 export function pageSize({ paperSize, orientation }: Pick<PDFSettings, "paperSize" | "orientation">) {
   const { width, height } = PAPER_SIZES[paperSize];
   return orientation === "landscape" ? { width: height, height: width } : { width, height };

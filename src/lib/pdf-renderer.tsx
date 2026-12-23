@@ -10,10 +10,6 @@ import type { ImageSizes } from "./pdf-images";
 import { highlightCode, type HighlightedToken } from "./syntax-highlighter";
 import type { BookmarkSettings, SyntaxTheme } from "@/types/pdf";
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type HeadingLevels = 1 | 2 | 3 | 4 | 5 | 6;
 
 interface TableFlags {
@@ -25,7 +21,6 @@ export interface BlockImage {
   src: string;
   alt: string;
   link?: string;
-  /** Image pixels per CSS pixel. */
   density: number;
 }
 
@@ -37,40 +32,18 @@ interface PDFRendererOptions {
   bookmark?: BookmarkSettings;
   syntaxTheme?: SyntaxTheme;
   imageSizes?: ImageSizes;
-  /** Link fragment to the destination it leads to. */
   anchors?: Map<string, string>;
-  /** In points. */
   maxImageHeight?: number;
 }
 
-// ============================================================================
-// Helpers
-// ============================================================================
-
-/**
- * Indentation handling for code blocks.
- *
- * @react-pdf/renderer collapses consecutive leading whitespace inside <Text>
- * (HTML-like `white-space: normal` behavior). Character-level workarounds
- * (NBSP, ZWNJ) are unreliable: NBSPs collapse, ZWNJ has no glyph in many
- * monospace fonts and renders as a visible fallback char.
- *
- * Robust approach: render each line as its own <Text> with explicit
- * `paddingLeft` proportional to the leading whitespace count.
- */
 const NBSP = String.fromCharCode(0x00a0);
 
-// Approximate monospace char width as a fraction of fontSize.
-// Geist Mono (and most monospace fonts) sit around 0.6 of the font size.
 const MONO_CHAR_WIDTH_RATIO = 0.6;
 
-// Value from which react-pdf never picks a hyphenation point.
 const NO_HYPHENATION = 10000;
 
-// CSS pixels are 1/96 inch, PDF points 1/72.
 const PX_TO_PT = 0.75;
 
-// Leaves room for the caption on a full A4 page.
 const DEFAULT_MAX_IMAGE_HEIGHT = 700;
 
 function getCodeFontSize(textStyle: Style | Style[] | undefined): number {
@@ -85,10 +58,6 @@ function getCodeFontSize(textStyle: Style | Style[] | undefined): number {
   return fallback;
 }
 
-/**
- * Split tokens at newline boundaries.
- * Each returned line is the list of tokens that compose it (without `\n`).
- */
 function splitTokensByNewline(tokens: HighlightedToken[]): HighlightedToken[][] {
   const lines: HighlightedToken[][] = [[]];
   for (const token of tokens) {
@@ -109,11 +78,6 @@ function splitTokensByNewline(tokens: HighlightedToken[]): HighlightedToken[][] 
   return lines;
 }
 
-/**
- * Extract the leading whitespace from a line's tokens.
- * Returns the indent count (in chars, with tabs expanded to 4 spaces)
- * and the remaining tokens after the leading whitespace.
- */
 function extractLeadingIndent(line: HighlightedToken[]): { indent: number; tokens: HighlightedToken[] } {
   let indent = 0;
   let i = 0;
@@ -137,10 +101,6 @@ function extractLeadingIndent(line: HighlightedToken[]): { indent: number; token
   return { indent, tokens: [] };
 }
 
-// ============================================================================
-// PDFRenderer Class
-// ============================================================================
-
 class PDFRenderer {
   private keyCounter = 0;
   private baseURL: string | undefined;
@@ -160,10 +120,6 @@ class PDFRenderer {
     this.anchors = options.anchors ?? new Map();
     this.maxImageHeight = options.maxImageHeight ?? DEFAULT_MAX_IMAGE_HEIGHT;
   }
-
-  // ==========================================================================
-  // Utility Methods
-  // ==========================================================================
 
   private getKey(): string {
     return `pdf-${this.keyCounter++}`;
@@ -192,7 +148,6 @@ class PDFRenderer {
     return "";
   }
 
-  /** Text of each separately styled run, in order. */
   private collectRuns(children: ReactNode): string[] {
     if (Array.isArray(children)) return children.flatMap((child) => this.collectRuns(child));
     if (typeof children === "object" && children !== null && "props" in children) {
@@ -201,15 +156,9 @@ class PDFRenderer {
     return typeof children === "string" && children ? [children] : [];
   }
 
-  /**
-   * react-pdf may break a line wherever the style changes, even without a space,
-   * and adds a hyphen: "« -|bold »", "bold-|.". When styled text touches its
-   * neighbour, turn hyphenation off for that block, which rules out those breaks.
-   */
   private lineBreakProps(children: ReactNode): Record<string, unknown> {
     const runs = this.collectRuns(children);
     const touching = runs.some((run, i) => i > 0 && !/[ \n]$/.test(runs[i - 1]) && !/^[ \n]/.test(run));
-    // Supported at runtime but missing from the TypeScript types
     return touching ? { hyphenationPenalty: NO_HYPHENATION } : {};
   }
 
@@ -217,14 +166,6 @@ class PDFRenderer {
     return this.bookmark.enabled && this.bookmark.levels.includes(level);
   }
 
-  // ==========================================================================
-  // Block Elements
-  // ==========================================================================
-
-  /**
-   * Renders a section with a heading and its content.
-   * Wraps content in a View with bookmark prop to establish proper hierarchy.
-   */
   section(headingChildren: ReactNode, level: HeadingLevels, content: ReactNode[], id?: string): ReactNode {
     const headingStyle = this.getStyle(`h${level}`) || this.getStyle("h4");
     const shouldBookmark = this.shouldAddBookmark(level);
@@ -243,7 +184,6 @@ class PDFRenderer {
 
     if (shouldBookmark) {
       const bookmarkTitle = this.extractTextFromChildren(headingChildren);
-      // bookmark prop exists at runtime but is missing from TypeScript types
       const bookmarkProps = { bookmark: { title: bookmarkTitle, fit: true } } as Record<string, unknown>;
       return (
         <View key={this.getKey()} {...bookmarkProps}>
@@ -253,7 +193,6 @@ class PDFRenderer {
       );
     }
 
-    // No bookmark - return heading and content as fragment
     return [heading, ...content];
   }
 
@@ -279,7 +218,6 @@ class PDFRenderer {
     const fontSize = getCodeFontSize(textStyle);
     const charWidthPt = fontSize * MONO_CHAR_WIDTH_RATIO;
 
-    // Tokenize (with syntax highlighting if available, otherwise as a single token).
     const tokens: HighlightedToken[] = this.syntaxTheme
       ? highlightCode(code, lang, this.syntaxTheme)
       : [{ content: code, type: null, color: "#e2e8f0" }];
@@ -304,7 +242,7 @@ class PDFRenderer {
                       {token.content}
                     </Text>
                   ))
-                : NBSP /* preserve empty line height */}
+                : NBSP}
             </Text>
           );
         })}
@@ -353,14 +291,7 @@ class PDFRenderer {
     );
   }
 
-  // ==========================================================================
-  // Table Elements
-  // ==========================================================================
-
   table(children: ReactNode[]): ReactNode {
-    // minPresenceAhead pushes the table to the next page if there isn't
-    // enough vertical room here — avoids tables stranded at page bottom
-    // with only the header visible.
     return (
       <Table key={this.getKey()} style={this.getStyle("table")} minPresenceAhead={60}>
         {children}
@@ -369,9 +300,6 @@ class PDFRenderer {
   }
 
   tableHeaderRow(children: ReactNode): ReactNode {
-    // wrap={false} keeps the header row intact;
-    // minPresenceAhead={50} guarantees at least one body row follows
-    // the header on the same page (no orphan header).
     return (
       <TH key={this.getKey()} style={this.getStyle("tableHeaderRow")} wrap={false} minPresenceAhead={50}>
         {children}
@@ -423,10 +351,6 @@ class PDFRenderer {
     );
   }
 
-  // ==========================================================================
-  // Inline Elements
-  // ==========================================================================
-
   strong(children: ReactNode): ReactNode {
     return (
       <Text key={this.getKey()} style={this.getStyle("strong")}>
@@ -465,7 +389,6 @@ class PDFRenderer {
     let src = url;
     if (url.startsWith("#")) {
       const destination = findAnchor(url.slice(1), (id) => this.anchors.get(id));
-      // A link that leads nowhere stays plain text
       if (!destination) return <Text key={this.getKey()}>{children}</Text>;
       src = `#${destination}`;
     }
@@ -477,7 +400,6 @@ class PDFRenderer {
     );
   }
 
-  /** Image within a line of text: react-pdf scales it to the line height. */
   image(src: string, alt: string): ReactNode {
     const url = joinBase(src, this.baseURL);
     if (!this.imageSizes[url]) return this.missingImage(src, alt);
@@ -485,14 +407,12 @@ class PDFRenderer {
     return <Image key={this.getKey()} src={url} />;
   }
 
-  /** One or more images on their own line, at natural size but never larger than the page. */
   blockImages(images: BlockImage[]): ReactNode {
     return (
       <View
         key={this.getKey()}
         style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 6, marginVertical: 8 }}
         minPresenceAhead={30}
-        // A lone image moves to the next page: react-pdf would squash it into the space left
         wrap={images.length > 1}
       >
         {images.map(({ src, alt, link, density }) => {
@@ -515,7 +435,6 @@ class PDFRenderer {
     );
   }
 
-  /** Local file, failed download or unsupported format: say so instead of leaving a gap. */
   private missingImage(src: string, alt: string): ReactNode {
     const source = src.startsWith("data:") ? "" : src;
     const label = alt && source ? `${alt} (${source})` : alt || source;
@@ -525,10 +444,6 @@ class PDFRenderer {
       </Text>
     );
   }
-
-  // ==========================================================================
-  // Alert Elements
-  // ==========================================================================
 
   private readonly alertColors: Record<string, { border: string; bg: string; title: string }> = {
     note: { border: "#3b82f6", bg: "#eff6ff", title: "#1d4ed8" },
@@ -562,10 +477,6 @@ class PDFRenderer {
     );
   }
 
-  // ==========================================================================
-  // Footnote Elements
-  // ==========================================================================
-
   footnoteRef(id: string): ReactNode {
     return (
       <Text key={this.getKey()} style={this.getStyle("footnoteRef") || { fontSize: 8, color: "#3b82f6" }}>
@@ -595,10 +506,6 @@ class PDFRenderer {
     );
   }
 
-  // ==========================================================================
-  // Math Elements
-  // ==========================================================================
-
   inlineMath(text: string): ReactNode {
     return (
       <Text key={this.getKey()} style={this.getStyle("inlineMath")}>
@@ -614,10 +521,6 @@ class PDFRenderer {
       </View>
     );
   }
-
-  // ==========================================================================
-  // Simple Elements
-  // ==========================================================================
 
   text(text: string): ReactNode {
     return bindPunctuation(text);

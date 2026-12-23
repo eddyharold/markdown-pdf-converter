@@ -4,14 +4,11 @@ import type { PreviewPages } from "@/lib/print/paginate";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
 const UPDATE_DELAY_MS = 150;
-/** The grey area beside the page. */
 const PAGE_GUTTER = 48;
-/** Below this the text is too small to read: the page scrolls sideways instead. */
 const MIN_SCALE = 0.45;
 
 const EMPTY_PAGE = "<!DOCTYPE html><html><head></head><body></body></html>";
 
-/** Updates the page in place, which keeps the loaded fonts. */
 function updatePage(page: Document, html: string) {
   const next = new DOMParser().parseFromString(html, "text/html");
   page.documentElement.lang = next.documentElement.lang;
@@ -23,7 +20,6 @@ interface PDFLivePreviewProps {
   onPageCount: (count: number) => void;
 }
 
-/** Live view of the pages "Save as PDF" will print. */
 export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
   const { markdown, settings } = useMarkdownPDF();
 
@@ -44,7 +40,6 @@ export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Pages cannot be measured while the preview is hidden, on small screens
   const isVisible = size.width > 0;
 
   useEffect(() => {
@@ -87,7 +82,6 @@ export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
   }, [markdown, settings, isFrameReady, isVisible, onPageCount]);
 
   const handleLoad = () => {
-    // Shortcuts must keep working after a click in the preview
     frameRef.current?.contentDocument?.addEventListener("keydown", (e) => {
       const { key, ctrlKey, metaKey, altKey, shiftKey } = e;
       const copy = new KeyboardEvent("keydown", { key, ctrlKey, metaKey, altKey, shiftKey, cancelable: true });
@@ -96,7 +90,6 @@ export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
     setIsFrameReady(true);
   };
 
-  // Millimetres to CSS pixels, at 96 dpi
   const viewWidth = (pageSize(settings).width * 96) / 25.4 + PAGE_GUTTER;
   const scale = Math.min(1, Math.max(MIN_SCALE, size.width / viewWidth));
 
@@ -105,7 +98,6 @@ export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
       <iframe
         ref={frameRef}
         title="PDF preview"
-        // No allow-scripts: the document is untrusted and needs none
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         srcDoc={EMPTY_PAGE}
         onLoad={handleLoad}

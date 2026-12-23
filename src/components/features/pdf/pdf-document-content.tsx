@@ -52,7 +52,6 @@ function applyFontFamily(
       overrides[key] = { ...(theme[key] as Style), ...(overrides[key] as Style), fontFamily: monoFamily };
     }
   }
-  // Code blocks and checkboxes always use DejaVuMono for full Unicode coverage (box-drawing, arrows, etc.)
   for (const key of CODE_BLOCK_KEYS) {
     if (theme[key]) {
       overrides[key] = { ...(theme[key] as Style), fontFamily: "DejaVuMono" };
@@ -82,8 +81,6 @@ function formatPageNumber(
   }
 }
 
-// Anchored with `top`: react-pdf does not draw a dynamic <Text> anchored with
-// `bottom` when the page sets a lineHeight.
 const paginationBaseStyle: Style = {
   position: "absolute",
   fontSize: 9,
@@ -93,9 +90,7 @@ const paginationBaseStyle: Style = {
 interface PageNumberProps {
   pagination: PaginationSettings;
   fontFamily: string;
-  /** How many leading pages (cover) to skip from the displayed numbering. */
   skip: number;
-  /** Left and right page margin. */
   margin: number;
   pageHeight: number;
 }
@@ -120,9 +115,7 @@ interface PDFDocumentContentProps {
   tokens: Token[];
   enablePageBreaks?: boolean;
   settings: PDFSettings;
-  /** Number of pages rendered before the content (e.g. cover). Used by pagination. */
   leadingPagesOffset?: number;
-  /** Add a fallback font for glyphs the selected font lacks. */
   glyphFallback?: boolean;
   imageSizes?: ImageSizes;
 }
@@ -148,7 +141,6 @@ export const PDFDocumentContent = ({
     syntaxTheme,
     imageSizes,
     anchors: anchors.bySlug,
-    // Leaves room for the margins and a caption on a full page
     maxImageHeight: Math.min(pageHeight - 142, pageHeight - 2 * margin - 50),
   });
   const parser = new PDFParser({ renderer, headingIds: anchors.byHeading });

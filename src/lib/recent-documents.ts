@@ -2,14 +2,11 @@ import { SAMPLE_MARKDOWN } from "@/constants/markdown";
 
 const STORAGE_KEY = "md-to-pdf:recent";
 const MAX_DOCUMENTS = 20;
-/** Browsers allow about 5 million characters in all: this leaves room for the current draft. */
 const MAX_CHARACTERS = 2_000_000;
 
 export interface DocumentContent {
   markdown: string;
-  /** Name of the opened file, empty for text typed or pasted. */
   sourceName: string;
-  /** The names typed in the settings, empty when automatic. */
   fileName: string;
   title: string;
 }
@@ -19,7 +16,6 @@ export interface RecentDocument extends DocumentContent {
   savedAt: number;
 }
 
-/** Documents that were replaced or cleared, newest first. */
 export function listRecent(): RecentDocument[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
@@ -30,7 +26,6 @@ export function listRecent(): RecentDocument[] {
   }
 }
 
-/** Keeps the newest documents that fit, and returns false if the browser refuses. */
 function write(documents: RecentDocument[]): boolean {
   let characters = 0;
   const kept = documents.slice(0, MAX_DOCUMENTS).filter((entry, index) => {
@@ -54,9 +49,7 @@ function write(documents: RecentDocument[]): boolean {
   }
 }
 
-/** Returns the id of the new entry, or null when there is nothing worth keeping. */
 export function rememberDocument(content: DocumentContent): string | null {
-  // The sample is one click away, so a copy would only be noise
   if (!content.markdown.trim() || content.markdown === SAMPLE_MARKDOWN) return null;
 
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -68,7 +61,6 @@ export function forgetDocument(id: string) {
   write(listRecent().filter((entry) => entry.id !== id));
 }
 
-/** Puts back an entry taken out of the list, at its old place. */
 export function restoreDocument(document: RecentDocument) {
   const others = listRecent().filter((entry) => entry.id !== document.id);
   write([...others, document].sort((a, b) => b.savedAt - a.savedAt));

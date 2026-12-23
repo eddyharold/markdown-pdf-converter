@@ -11,7 +11,6 @@ interface MonoFontRegistration {
   italicSrc?: string;
 }
 
-/** A font from the Fontsource CDN, in the three faces the PDF uses. */
 function webFont(label: string, family: string, pkg: string) {
   const face = (name: string) => `https://cdn.jsdelivr.net/fontsource/fonts/${pkg}/latin-${name}.ttf`;
   return {
@@ -27,7 +26,6 @@ function webFont(label: string, family: string, pkg: string) {
   };
 }
 
-// Keep versions pinned: `@latest` URLs can disappear, and one missing font fails the whole export.
 export const PDF_FONTS: Record<
   PDFFontFamily,
   { label: string; registration?: FontRegistration; mono?: MonoFontRegistration }
@@ -136,7 +134,6 @@ export const PDF_FONTS: Record<
   },
 };
 
-// Code colours for a dark background (One Dark inspired)
 export const SYNTAX_THEME: SyntaxTheme = {
   comment: "#6a737d",
   keyword: "#c678dd",
@@ -162,7 +159,6 @@ export const SYNTAX_THEME: SyntaxTheme = {
   default: "#e2e8f0",
 };
 
-/** Code colours for a light background (GitHub inspired). */
 export const LIGHT_SYNTAX_THEME: SyntaxTheme = {
   comment: "#6e7781",
   keyword: "#cf222e",
@@ -189,7 +185,6 @@ export const LIGHT_SYNTAX_THEME: SyntaxTheme = {
 };
 
 export const DEFAULT_SETTINGS: PDFSettings = {
-  // Empty: taken from the document, see `lib/document-names.ts`
   fileName: "",
   title: "",
   author: "",
@@ -212,7 +207,6 @@ export const DEFAULT_SETTINGS: PDFSettings = {
   cover: {
     enabled: false,
     layout: "minimal",
-    // Empty: the accent colour of the document
     accentColor: "",
     showAuthor: true,
     showDate: true,
@@ -226,8 +220,6 @@ export const DEFAULT_SETTINGS: PDFSettings = {
   },
 };
 
-// Any style with a lineHeight must also set its fontSize: react-pdf multiplies the
-// two within the same style and assumes 18pt when fontSize is missing.
 export const PDF_THEME: PDFThemeStyle = {
   page: {
     padding: 40,

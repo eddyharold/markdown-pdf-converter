@@ -18,7 +18,6 @@ export function useExportPDF() {
     setIsExporting(true);
 
     try {
-      // Loaded on demand: the PDF engine is by far the largest part of the app
       const [{ renderPDF }, { preprocessMermaid }] = await Promise.all([
         import("@/lib/render-pdf"),
         import("@/lib/mermaid-preprocess"),

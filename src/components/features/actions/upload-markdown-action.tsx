@@ -20,7 +20,6 @@ export function UploadMarkdownAction() {
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) uploadMarkdown(file);
-          // Lets the same file be opened again after an edit
           e.target.value = "";
         }}
         className="hidden"

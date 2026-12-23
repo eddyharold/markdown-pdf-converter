@@ -9,7 +9,6 @@ import { markedSmartypants } from "./marked-smartypants";
 
 const MARKED_OPTIONS = { breaks: true, gfm: true, silent: true };
 
-// Live HTML preview
 marked.use(MARKED_OPTIONS, markedMath(), markedPageBreak(), markedSmartypants(), markedFootnote(), markedAlert());
 
 const htmlUnescapes: Record<string, string> = {
@@ -82,13 +81,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Tokenize markdown for the PDF.
- *
- * Uses a fresh instance per call: marked-footnote keeps state between parses,
- * so sharing one would break the next parse (and the live preview). Footnotes
- * and alerts are only finalized by walkTokens, which `lexer()` does not run.
- */
 export const parseMarkdown = (markdown: string, onToken?: (token: Token) => void): Token[] => {
   const instance = new Marked(MARKED_OPTIONS, markedMath(), markedPageBreak(), markedFootnote(), markedAlert());
   const tokens = instance.lexer(markdown);
@@ -103,12 +95,10 @@ export const parseMarkdown = (markdown: string, onToken?: (token: Token) => void
 export const unescape = (str = "") => {
   if (!str.includes("&")) return str;
 
-  // First pass: handle known named entities
   let result = reHasEscapedHtml.test(str)
     ? str.replace(reEscapedHtml, (entity) => htmlUnescapes[entity] || "'")
     : str;
 
-  // Second pass: handle numeric entities (&#NNN; and &#xHHH;)
   result = result.replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)));
   result = result.replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
 

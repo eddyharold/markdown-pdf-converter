@@ -9,9 +9,7 @@ type DocumentNames = Pick<PDFSettings, "fileName" | "title">;
 
 interface MarkdownPDFContextState {
   markdown: string;
-  /** `fileName` and `title` are always filled in: use these to build the PDF. */
   settings: PDFSettings;
-  /** The file name and title typed in the settings, empty when automatic. */
   customNames: DocumentNames;
 }
 
@@ -20,9 +18,7 @@ interface MarkdownPDFContextActions {
 
   updateSetting: <K extends keyof PDFSettings>(key: K, value: PDFSettings[K]) => void;
 
-  /** Replaces the text; the name becomes the PDF file name and title. */
   openDocument: (markdown: string, name: string) => void;
-  /** To call before the whole text is replaced or deleted in the editor. */
   startNewText: () => void;
   openRecent: (document: RecentDocument) => void;
   clear: () => void;
@@ -31,7 +27,6 @@ interface MarkdownPDFContextActions {
 interface MarkdownPDFContextValue extends MarkdownPDFContextState, MarkdownPDFContextActions {
   metadata: PDFMetadata;
   canExport: boolean;
-  /** Whether the draft will still be there after a reload. */
   isSaved: boolean;
 }
 
@@ -60,7 +55,6 @@ export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
 
   const heading = useMemo(() => firstHeading(markdown), [markdown]);
 
-  // What was typed in the settings wins, then the opened file, then the first heading
   const sourceTitle = sourceName.replace(/[-_]/g, " ");
   const fileName = chosenSettings.fileName.trim() || sourceName || toFileName(heading) || DEFAULT_NAMES.fileName;
   const title =
@@ -81,7 +75,6 @@ export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
 
   const startNewText = useCallback(() => {
     keepCurrent();
-    // The opened file's name does not apply to the new text
     setSourceName("");
   }, [keepCurrent]);
 
@@ -95,10 +88,8 @@ export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
       const keptId = keepCurrent();
       setMarkdown(nextMarkdown);
       setSourceName(names.sourceName);
-      // Names typed for the previous document do not apply to this one
       setSettings((prev) => ({ ...prev, fileName: names.fileName ?? "", title: names.title ?? "" }));
 
-      // Nothing was lost: no need to say anything
       if (!markdown.trim()) return;
 
       const undo = () => {
@@ -120,7 +111,6 @@ export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
 
   const openRecent = useCallback(
     (document: RecentDocument) => {
-      // It moves from the list to the editor, and back if undone
       forgetDocument(document.id);
       replaceDocument(document.markdown, document, "Document opened", () => restoreDocument(document));
     },

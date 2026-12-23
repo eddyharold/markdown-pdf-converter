@@ -11,18 +11,15 @@ import { PDF_THEME } from "@/constants/pdf";
 import type { PDFSettings, PDFThemeStyle } from "@/types/pdf";
 
 const HEADING_COLOR = "#111827";
-/** Sizes of the headings in `print.css` and `PDF_THEME`, for styles without their own. */
 const BASE_SIZES = { h1: 20, h2: 14, h3: 12, h4: 12, h5: 11, h6: 10 };
 const CODE_BLOCK_SIZE = 9;
 const INLINE_CODE_SIZE = 9.5;
-/** react-pdf draws the page number inside the bottom margin, which must leave room for it. */
 const PAGE_NUMBER_SPACE = 40;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
 export const accentOf = (settings: PDFSettings) => settings.accentColor || DOCUMENT_STYLES[settings.style].accent;
 
-/** The chosen style with the adjustments made in the settings. */
 function resolve(settings: PDFSettings) {
   const style = DOCUMENT_STYLES[settings.style];
   const { scale } = TEXT_SIZES[settings.textSize];
@@ -32,7 +29,6 @@ function resolve(settings: PDFSettings) {
     const rules = style.headings?.[level];
     return rules && { ...rules, size: scaled(rules.size) };
   };
-  // With its own headings, a style keeps the smaller levels at the size of the text
   const smallSize = (level: "h4" | "h5" | "h6") => (style.headings ? size : scaled(BASE_SIZES[level]));
 
   return {
@@ -73,7 +69,6 @@ function headingCss(selector: string, size: number, accent: string, rules?: Head
   return `${selector} { ${declarations.filter(Boolean).join("; ")}; }`;
 }
 
-/** For "Save as PDF" and the preview: goes after `print.css`. */
 export function styleCss(settings: PDFSettings): string {
   const { size, lineHeight, paragraphSpacing, accent, code, codeBlockSize, h1, h2, h3, sizes, tableHeader } =
     resolve(settings);
@@ -82,8 +77,6 @@ export function styleCss(settings: PDFSettings): string {
     `body { font-size: ${size}pt; line-height: ${lineHeight}; }`,
     `p { margin-bottom: ${paragraphSpacing}pt; }`,
     settings.justify ? "p, li { text-align: justify; }" : "",
-    // `:where` adds no weight, so the rule for the first element of the page still applies.
-    // The cover and the footnotes keep their own headings.
     headingCss("h1:not(:where(.cover h1))", sizes.h1, accent, h1),
     headingCss("h2:not(:where(.footnotes h2))", sizes.h2, accent, h2),
     headingCss("h3", sizes.h3, accent, h3),
@@ -114,7 +107,6 @@ function headingTheme(size: number, accent: string, rules?: HeadingStyle): Style
   };
 }
 
-/** `PDF_THEME` with the style applied, for "Quick download". */
 export function styledTheme(settings: PDFSettings): PDFThemeStyle {
   const {
     size,

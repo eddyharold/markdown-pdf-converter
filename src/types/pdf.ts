@@ -41,7 +41,6 @@ export interface PaginationSettings {
   enabled: boolean;
   format: PaginationFormat;
   position: PaginationPosition;
-  /** When true, the cover page is counted (and shown) in numbering. */
   countCover: boolean;
 }
 
@@ -70,9 +69,7 @@ export interface PDFSettings {
   subject: string;
   fontFamily: PDFFontFamily;
   style: DocumentStyleId;
-  /** Empty: headings use `fontFamily`. */
   headingFont: PDFFontFamily | "";
-  /** Empty: the colour of the style. */
   accentColor: string;
   textSize: TextSize;
   spacing: Spacing;
@@ -93,7 +90,6 @@ export interface PDFMetadata {
 
 export type PDFThemeStyle = Record<string, Style>;
 
-// Syntax highlighting token types
 export type SyntaxTokenType =
   | "comment"
   | "keyword"

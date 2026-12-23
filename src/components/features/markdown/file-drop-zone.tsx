@@ -4,7 +4,6 @@ import { useUploadMarkdown } from "@/hooks/use-upload-markdown";
 
 const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") ?? false;
 
-/** Accepts a file dropped anywhere: outside a drop zone, the browser would leave the app to open it. */
 export function FileDropZone() {
   const { uploadMarkdown } = useUploadMarkdown();
   const [isDragging, setIsDragging] = useState(false);
@@ -16,7 +15,6 @@ export function FileDropZone() {
       setIsDragging(true);
     };
     const handleDragLeave = (e: DragEvent) => {
-      // Null when the pointer leaves the window, not when it moves between elements
       if (!e.relatedTarget) setIsDragging(false);
     };
     const handleDrop = (e: DragEvent) => {

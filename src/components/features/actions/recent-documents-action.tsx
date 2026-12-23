@@ -6,7 +6,6 @@ import { firstHeading } from "@/lib/document-names";
 import { forgetAllDocuments, forgetDocument, listRecent, type RecentDocument } from "@/lib/recent-documents";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
-/** Stands for "delete all" among the ids waiting for a second click. */
 const ALL = "all";
 
 const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
@@ -19,7 +18,6 @@ function timeAgo(timestamp: number): string {
   return relativeTime.format(Math.round(hours / 24), "day");
 }
 
-/** The name the person would recognise it by. */
 const nameOf = ({ title, sourceName, markdown }: RecentDocument) =>
   title || sourceName || firstHeading(markdown) || markdown.trim().split("\n")[0].slice(0, 80);
 
@@ -31,7 +29,6 @@ export function RecentDocumentsAction() {
   const [documents, setDocuments] = useState<(RecentDocument & { name: string })[]>([]);
   const [toConfirm, setToConfirm] = useState<string | null>(null);
 
-  // Read from storage when needed, as another tab may have changed it
   const load = () => setDocuments(listRecent().map((entry) => ({ ...entry, name: nameOf(entry) })));
 
   const show = () => {
@@ -40,7 +37,6 @@ export function RecentDocumentsAction() {
     setIsOpen(true);
   };
 
-  // Deleting cannot be undone, so it takes two clicks
   const remove = (id: string) => {
     if (toConfirm !== id) {
       setToConfirm(id);
@@ -52,7 +48,6 @@ export function RecentDocumentsAction() {
     load();
   };
 
-  // What is in the editor is not listed a second time, e.g. after Ctrl+Z
   const others = documents.filter((entry) => entry.markdown !== markdown);
 
   return (

@@ -13,7 +13,6 @@ export interface CoverData {
 
 interface PDFCoverPageProps {
   cover: CoverData;
-  /** Width and height in points. */
   size: [number, number];
   fontFamily: string | string[];
   titleFontFamily: string | string[];

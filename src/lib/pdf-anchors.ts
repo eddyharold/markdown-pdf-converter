@@ -4,7 +4,6 @@ import { unescape } from "./utils";
 
 type Node = Token & { tokens?: Token[]; items?: Node[]; content?: Token[]; text?: string };
 
-/** What the heading reads as once rendered. */
 const plainText = (tokens: Node[]): string =>
   tokens
     .map((token) => {
@@ -14,10 +13,8 @@ const plainText = (tokens: Node[]): string =>
     })
     .join("");
 
-/** Gives every heading a place links can jump to in the PDF made by react-pdf. */
 export function collectHeadingAnchors(tokens: Token[]) {
   const slug = createSlugger();
-  /** Link fragment to destination name. */
   const bySlug = new Map<string, string>();
   const byHeading = new Map<Tokens.Heading, string>();
 
@@ -26,7 +23,6 @@ export function collectHeadingAnchors(tokens: Token[]) {
       if (node.type === "heading") {
         const id = slug(plainText(node.tokens ?? []));
         if (!id) continue;
-        // A plain name: a PDF does not take every character a heading may hold
         const destination = `heading-${byHeading.size}`;
         bySlug.set(id, destination);
         byHeading.set(node as Tokens.Heading, destination);

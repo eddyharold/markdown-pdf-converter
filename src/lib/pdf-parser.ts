@@ -7,7 +7,6 @@ import { unescape } from "./utils";
 
 interface PDFParserOptions {
   renderer: PDFRenderer;
-  /** Where links to each heading lead. */
   headingIds?: Map<Tokens.Heading, string>;
 }
 
@@ -21,7 +20,6 @@ type InlineLine = { type: "text"; tokens: Token[] } | { type: "images"; images: 
 
 const isBlank = (token: Token) => token.type === "text" && token.raw.trim() === "";
 
-/** Returns the image for `![alt](src)` or `[![alt](src)](link)`, otherwise null. */
 function asImage(token: Token): BlockImage | null {
   if (token.type === "image") {
     return { src: token.href, alt: token.text, density: token.title === DOUBLE_DENSITY_TITLE ? 2 : 1 };
@@ -33,10 +31,6 @@ function asImage(token: Token): BlockImage | null {
   return null;
 }
 
-/**
- * Separates lines made only of images from lines of text. An image inside a
- * <Text> is shrunk to the line height, so standalone ones need their own block.
- */
 function splitImageLines(tokens: Token[] = []): InlineLine[] {
   const lines: Token[][] = [[]];
   for (const token of tokens) {
@@ -73,10 +67,6 @@ class PDFParser {
     this.headingIds = options.headingIds ?? new Map();
   }
 
-  /**
-   * Groups tokens into a hierarchical section structure based on heading levels.
-   * This enables proper nested bookmarks in the PDF outline.
-   */
   private groupIntoSections(tokens: Token[]): Section[] {
     const root: Section = { headingToken: null, content: [], children: [] };
     const stack: { section: Section; level: number }[] = [{ section: root, level: 0 }];
@@ -104,16 +94,11 @@ class PDFParser {
       }
     }
 
-    // Content before the first heading has no section of its own.
     return root.content.length > 0
       ? [{ headingToken: null, content: root.content, children: [] }, ...root.children]
       : root.children;
   }
 
-  /**
-   * Renders a section and its children recursively.
-   * Wraps sections in bookmark containers to establish hierarchy.
-   */
   private renderSection(section: Section): ReactNode {
     const contentNodes = this.parseTokens(section.content);
     const childNodes = section.children.map((child) => this.renderSection(child));
@@ -125,7 +110,6 @@ class PDFParser {
       return this.renderer.section(headingContent, level, [...contentNodes, ...childNodes], id);
     }
 
-    // No heading - just return content and children
     return [...contentNodes, ...childNodes];
   }
 
@@ -134,10 +118,6 @@ class PDFParser {
     return sections.flatMap((section) => this.renderSection(section));
   }
 
-  /**
-   * Parses an array of tokens without section grouping.
-   * Used for content within sections.
-   */
   private parseTokens(tokens: Token[]): ReactNode[] {
     return tokens.flatMap((token) => {
       switch (token.type) {
@@ -190,7 +170,7 @@ class PDFParser {
 
             for (const itemToken of item.tokens) {
               if (itemToken.type === "checkbox") {
-                continue; // drawn from item.task above
+                continue;
               } else if (itemToken.type === "paragraph") {
                 pushLines((itemToken as Tokens.Paragraph).tokens);
               } else if (itemToken.type === "text") {

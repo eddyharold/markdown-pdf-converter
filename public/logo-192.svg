@@ -1,11 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
-  <!-- Document/PDF shape -->
   <rect x="36" y="24" width="120" height="144" rx="12" fill="#3b82f6" />
 
-  <!-- Folded corner -->
   <path d="M126 24 L156 54 L126 54 Z" fill="#1e40af" />
 
-  <!-- Markdown "M" symbol -->
   <path d="M66 66 L66 126 M66 66 L96 102 L126 66 M126 66 L126 126"
         stroke="white"
         stroke-width="10"

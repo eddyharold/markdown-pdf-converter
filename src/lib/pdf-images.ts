@@ -2,21 +2,15 @@ import { parseMarkdown } from "./utils";
 
 export type ImageSizes = Record<string, { width: number; height: number }>;
 
-/** Title marking an image rendered at twice its display size (see mermaid-preprocess). */
 export const DOUBLE_DENSITY_TITLE = "@2x";
 
 const isLoadableImage = (url: string) => /^(https?:\/\/|data:)/.test(url);
 
-/** react-pdf only embeds PNG and JPEG. */
 async function isSupportedFormat(blob: Blob): Promise<boolean> {
   const [first, second] = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   return (first === 0x89 && second === 0x50) || (first === 0xff && second === 0xd8);
 }
 
-/**
- * Pixel size of every image in the document. react-pdf stretches images to the
- * available width unless told their size. Images that cannot be loaded are left out.
- */
 export async function loadImageSizes(markdown: string): Promise<ImageSizes> {
   const urls = new Set<string>();
   parseMarkdown(markdown, (token) => {

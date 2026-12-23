@@ -23,7 +23,6 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
   const { settings, customNames, updateSetting } = useMarkdownPDF();
 
   return (
-    // On the left and not modal, so that the preview stays visible while settings change
     <Sheet open={openSettings} onOpenChange={setOpenSettings} modal={false}>
       <SheetContent side="left" className="w-full gap-0 p-0 sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         <SheetHeader className="p-4 border-b">
@@ -51,7 +50,6 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
           </TabsList>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            {/* DOCUMENT INFO */}
             <TabsContent value="document" className="m-0">
               <FieldGroup className="gap-3">
                 <FieldDescription>
@@ -115,12 +113,10 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
               </FieldGroup>
             </TabsContent>
 
-            {/* STYLE */}
             <TabsContent value="style" className="m-0">
               <StyleSettings />
             </TabsContent>
 
-            {/* COVER */}
             <TabsContent value="cover" className="m-0">
               <FieldGroup className="gap-3">
                 <FieldDescription>Add a styled cover page before the document content</FieldDescription>
@@ -219,7 +215,6 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
               </FieldGroup>
             </TabsContent>
 
-            {/* PAGINATION */}
             <TabsContent value="pagination" className="m-0">
               <FieldGroup className="gap-3">
                 <FieldDescription>Page numbers at the bottom of each page, visible in the saved PDF</FieldDescription>
@@ -306,7 +301,6 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
               </FieldGroup>
             </TabsContent>
 
-            {/* BOOKMARKS */}
             <TabsContent value="bookmarks" className="m-0">
               <FieldGroup className="gap-3">
                 <FieldDescription>

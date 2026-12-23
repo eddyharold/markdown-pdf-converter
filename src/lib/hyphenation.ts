@@ -20,19 +20,9 @@ const getParts = (word: string, language: DocumentLanguage) => {
   return splitHyphen(base);
 };
 
-/**
- * Heuristic: is this "word" actually a code identifier, path, URL, or
- * technical token that should never be hyphenated?
- *
- * Catches: snake_case, camelCase, dotted.notation, namespace::path,
- * URLs, file paths, function calls, generics, version strings.
- */
 const looksLikeCode = (word: string): boolean => {
-  // Punctuation common in code but not in natural words
   if (/[._:/\\$@<>{}()[\]=*&|!?#]/.test(word)) return true;
-  // camelCase / PascalCase
   if (/[a-z][A-Z]/.test(word)) return true;
-  // Contains digits (often version strings, IDs)
   if (/\d/.test(word) && /[a-zA-Z]/.test(word)) return true;
   return false;
 };

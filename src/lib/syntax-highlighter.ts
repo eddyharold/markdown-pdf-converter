@@ -190,7 +190,6 @@ function parseHtml(html: string): ParsedNode[] {
 }
 
 function decodeHtmlEntities(text: string): string {
-  // Named entities mapping
   const namedEntities: Record<string, string> = {
     "&lt;": "<",
     "&gt;": ">",
@@ -222,13 +221,9 @@ function decodeHtmlEntities(text: string): string {
 
   return (
     text
-      // Decode named entities
       .replace(/&[a-z]+;/gi, (entity) => namedEntities[entity.toLowerCase()] ?? entity)
-      // Decode decimal numeric entities (&#39; -> ')
       .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-      // Decode hexadecimal numeric entities (&#x27; -> ')
       .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-      // Decode &amp; last to avoid double-decoding
       .replace(/&amp;/g, "&")
   );
 }
@@ -283,14 +278,6 @@ function normalizeLanguage(lang: string | undefined): string | undefined {
   return lang?.toLowerCase().trim();
 }
 
-/**
- * Tokenize code using highlight.js and return highlighted tokens.
- *
- * Uses highlight.js safeMode (default) which ensures errors in one
- * language definition don't break highlighting for other languages.
- * The ignoreIllegals option forces highlighting to complete even when
- * encountering invalid syntax for the specified language.
- */
 export function highlightCode(code: string, lang: string | undefined, theme: SyntaxTheme): HighlightedToken[] {
   const normalizedLang = normalizeLanguage(lang);
 

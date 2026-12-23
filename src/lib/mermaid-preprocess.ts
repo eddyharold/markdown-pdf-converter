@@ -1,14 +1,3 @@
-/**
- * Mermaid preprocessor for markdown.
- *
- * @react-pdf/renderer cannot render Mermaid syntax. We pre-render each
- * ```mermaid block in the main thread (where DOM is available), turn it
- * into a PNG data URL, and replace the block with an image markdown so
- * the PDF pipeline only ever sees plain images.
- *
- * Mermaid is dynamically imported to keep it out of the initial bundle.
- */
-
 import { DOUBLE_DENSITY_TITLE } from "./pdf-images";
 
 const MERMAID_BLOCK_RE = /^```mermaid[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gm;
@@ -21,9 +10,7 @@ export async function getMermaid() {
   if (!mermaidInitialized) {
     mermaid.initialize({
       startOnLoad: false,
-      // Diagrams may come from an untrusted file: never allow scripts in labels.
       securityLevel: "strict",
-      // Otherwise an invalid diagram leaves an error drawing at the bottom of the app
       suppressErrorRendering: true,
       theme: "default",
       fontSize: 14,
@@ -33,13 +20,6 @@ export async function getMermaid() {
   return mermaid;
 }
 
-/**
- * Parse a mermaid SVG string into a real SVGSVGElement using DOMParser
- * (avoids innerHTML for untrusted content). Mounts it in a hidden DOM
- * container so the browser computes layout — required for accurate sizing.
- *
- * Caller MUST call `cleanup()` once done.
- */
 function mountSvg(
   svgString: string,
 ): { svgEl: SVGSVGElement; cleanup: () => void } {
@@ -54,7 +34,6 @@ function mountSvg(
     throw new Error("Mermaid output is not an <svg> element");
   }
 
-  // Adopt into the live document and mount inside an off-screen wrapper.
   const svgEl = document.importNode(sourceEl, true) as SVGSVGElement;
   const wrapper = document.createElement("div");
   wrapper.style.position = "absolute";
@@ -73,10 +52,6 @@ function mountSvg(
   };
 }
 
-/**
- * Compute reliable pixel dimensions for the SVG.
- * Tries (in order): bounding client rect, getBBox, viewBox, sane fallback.
- */
 function resolveDimensions(svgEl: SVGSVGElement): { width: number; height: number } {
   const rect = svgEl.getBoundingClientRect();
   if (rect.width > 1 && rect.height > 1) {
@@ -100,12 +75,6 @@ function resolveDimensions(svgEl: SVGSVGElement): { width: number; height: numbe
   return { width: 800, height: 600 };
 }
 
-/**
- * Ensure the SVG carries explicit width/height attributes so external
- * loaders (Image, canvas) treat it consistently. Mermaid often emits
- * `style="max-width: Xpx"` and no `width=` attribute — that confuses
- * the Image API on Chrome and Safari.
- */
 function normalizeSvgAttrs(svgEl: SVGSVGElement, width: number, height: number): string {
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("width", String(width));
@@ -133,8 +102,6 @@ async function rasterizeSvg(
   height: number,
   scale = 2,
 ): Promise<string> {
-  // Blob URL is more reliable than data: URLs for SVGs that contain
-  // <style> blocks — some browsers fail to load the latter into Image.
   const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
   const blobUrl = URL.createObjectURL(blob);
 
@@ -178,11 +145,6 @@ async function mermaidBlockToImage(code: string, id: string): Promise<string> {
   }
 }
 
-/**
- * Replace every ```mermaid block in the markdown with an inline image
- * pointing to a PNG data URL. Returns the original block on failure
- * so the user can still see and fix their syntax.
- */
 export async function preprocessMermaid(markdown: string): Promise<string> {
   MERMAID_BLOCK_RE.lastIndex = 0;
   const matches = [...markdown.matchAll(MERMAID_BLOCK_RE)];

@@ -1,7 +1,3 @@
-/**
- * The anchors GitHub gives headings, so that `[Usage](#usage)` works here too.
- * Repeats are numbered: "usage", "usage-1". Returns "" for a heading of symbols only.
- */
 export function createSlugger(taken: Iterable<string> = []) {
   const used = new Set(taken);
   return (text: string): string => {
@@ -15,14 +11,12 @@ export function createSlugger(taken: Iterable<string> = []) {
   };
 }
 
-/** Looks a link's `#fragment` up as browsers do: `#été` arrives percent-encoded. */
 export function findAnchor<T>(fragment: string, find: (id: string) => T | null | undefined): T | null {
   const found = find(fragment);
   if (found) return found;
   try {
     return find(decodeURIComponent(fragment)) ?? null;
   } catch {
-    // A lone "%" is not an encoding
     return null;
   }
 }

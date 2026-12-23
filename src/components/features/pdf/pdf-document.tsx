@@ -18,14 +18,11 @@ Font.registerEmojiSource({
 
 const DEJAVU_URL = "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf";
 
-// react-pdf throws when a family has no source for the requested style, so
-// every family needs an italic one.
 Font.register({
   family: "DejaVuMono",
   fonts: [{ src: `${DEJAVU_URL}/DejaVuSansMono.ttf` }, { src: `${DEJAVU_URL}/DejaVuSansMono-Oblique.ttf`, fontStyle: "italic" }],
 });
 
-// Used as a glyph fallback, see `withGlyphFallback`.
 Font.register({
   family: GLYPH_FALLBACK_FONT,
   fonts: [{ src: `${DEJAVU_URL}/DejaVuSans.ttf` }, { src: `${DEJAVU_URL}/DejaVuSans.ttf`, fontStyle: "italic" }],
@@ -47,7 +44,6 @@ export interface PDFDocumentProps {
   markdown: string;
   settings: PDFSettings;
   metadata: PDFMetadata;
-  /** Images missing from this map are shown as unavailable. */
   imageSizes?: ImageSizes;
 }
 

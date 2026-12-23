@@ -2,10 +2,6 @@ import type { MarkedExtension, TokenizerAndRendererExtension } from "marked";
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/**
- * Same rule as Pandoc, so prices are not read as math: no space just inside
- * the delimiters, and no digit right after the closing one ("$5 and $10").
- */
 const INLINE_MATH_RE = /^\$(?![\s$])((?:\\.|[^\\\n$])*?(?:\\.|[^\\\s$]))\$(?![\d$])/;
 
 const inlineMath: TokenizerAndRendererExtension = {

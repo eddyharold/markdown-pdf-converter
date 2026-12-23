@@ -18,7 +18,6 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
         </SheetHeader>
 
         <div className="p-4 space-y-6">
-          {/* Keyboard Shortcuts */}
           <section>
             <h3 className="text-sm font-semibold mb-3">Keyboard Shortcuts</h3>
             <div className="space-y-2">
@@ -31,7 +30,6 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
 
           <Separator />
 
-          {/* Markdown Syntax */}
           <section>
             <h3 className="text-sm font-semibold mb-3">Markdown Syntax</h3>
             <div className="space-y-3 text-sm">
@@ -49,7 +47,6 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
 
           <Separator />
 
-          {/* Special Features */}
           <section>
             <h3 className="text-sm font-semibold mb-3">Special Features</h3>
             <div className="space-y-3 text-sm text-muted-foreground">
@@ -86,7 +83,6 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
 
           <Separator />
 
-          {/* Privacy */}
           <section>
             <h3 className="text-sm font-semibold mb-3">Your document</h3>
             <p className="text-sm text-muted-foreground">
@@ -97,7 +93,6 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
 
           <Separator />
 
-          {/* Supported File Types */}
           <section>
             <h3 className="text-sm font-semibold mb-3">Supported File Types</h3>
             <p className="text-sm text-muted-foreground">You can open files with these extensions:</p>
