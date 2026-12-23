@@ -1,32 +1,34 @@
 import { useEffect, useRef, useState } from "react";
+import type { PreviewPages } from "@/lib/print/paginate";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
 const UPDATE_DELAY_MS = 150;
 /** An A4 page (210mm) at 96 dpi, plus the grey area around it. */
 const PAGE_VIEW_WIDTH = 794 + 48;
-/** Below this the text is too small to read: the page gets narrower instead. */
-const MIN_SCALE = 0.7;
+/** Below this the text is too small to read: the page scrolls sideways instead. */
+const MIN_SCALE = 0.45;
 
 const EMPTY_PAGE = "<!DOCTYPE html><html><head></head><body></body></html>";
 
-/** Updates the page in place, which keeps the scroll position and the loaded fonts. */
+/** Updates the page in place, which keeps the loaded fonts. */
 function updatePage(page: Document, html: string) {
   const next = new DOMParser().parseFromString(html, "text/html");
-  const scroller = page.documentElement;
-  const { scrollTop } = scroller;
-
-  scroller.lang = next.documentElement.lang;
+  page.documentElement.lang = next.documentElement.lang;
   if (page.head.innerHTML !== next.head.innerHTML) page.head.innerHTML = next.head.innerHTML;
   page.body.innerHTML = next.body.innerHTML;
-  scroller.scrollTop = scrollTop;
 }
 
-/** Live view of the document exactly as "Save as PDF" lays it out, except for the cut into pages. */
-export function PDFLivePreview() {
+interface PDFLivePreviewProps {
+  onPageCount: (count: number) => void;
+}
+
+/** Live view of the pages "Save as PDF" will print. */
+export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
   const { markdown, settings } = useMarkdownPDF();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const pagesRef = useRef<PreviewPages | null>(null);
   const [isFrameReady, setIsFrameReady] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -41,18 +43,36 @@ export function PDFLivePreview() {
     return () => observer.disconnect();
   }, []);
 
+  // Pages cannot be measured while the preview is hidden, on small screens
+  const isVisible = size.width > 0;
+
   useEffect(() => {
-    if (!isFrameReady) return;
+    if (!isFrameReady || !isVisible) return;
 
     let isStale = false;
     const timer = setTimeout(async () => {
       try {
-        const { buildPrintHtml } = await import("@/lib/print/build-print-html");
+        const [{ buildPrintHtml }, { paginate, whenSettled }] = await Promise.all([
+          import("@/lib/print/build-print-html"),
+          import("@/lib/print/paginate"),
+        ]);
         const html = await buildPrintHtml(markdown, settings);
         const page = frameRef.current?.contentDocument;
         if (isStale || !page) return;
+
+        const scroller = page.documentElement;
+        const { scrollTop } = scroller;
         updatePage(page, html);
+        pagesRef.current?.dispose();
+        const pages = paginate(page, settings);
+        pagesRef.current = pages;
+        onPageCount(pages.refresh());
+        scroller.scrollTop = scrollTop;
+        pages.fillVisible();
         setStatus("ready");
+
+        await whenSettled(page);
+        if (!isStale) onPageCount(pages.refresh());
       } catch (error) {
         console.error("Error rendering preview:", error);
         if (!isStale) setStatus("failed");
@@ -63,7 +83,7 @@ export function PDFLivePreview() {
       isStale = true;
       clearTimeout(timer);
     };
-  }, [markdown, settings, isFrameReady]);
+  }, [markdown, settings, isFrameReady, isVisible, onPageCount]);
 
   const handleLoad = () => {
     // Shortcuts must keep working after a click in the preview

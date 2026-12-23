@@ -1,5 +1,6 @@
 import { Document, Font } from "@react-pdf/renderer";
 import type { Token } from "marked";
+import { accentOf } from "@/lib/document-style";
 import { bindPunctuation } from "@/lib/typography";
 import { parseMarkdown } from "@/lib/utils";
 import { PDFDocumentContent } from "./pdf-document-content";
@@ -66,7 +67,7 @@ export const PDFDocument = ({ markdown, settings, metadata, imageSizes }: PDFDoc
         subtitle: settings.subject ? bindPunctuation(settings.subject) : undefined,
         author: coverAuthor,
         date: coverDate,
-        accent: coverConfig.accentColor,
+        accent: coverConfig.accentColor || accentOf(settings),
         layout: coverConfig.layout,
       }
     : null;
@@ -87,7 +88,13 @@ export const PDFDocument = ({ markdown, settings, metadata, imageSizes }: PDFDoc
       modificationDate={new Date()}
       pageLayout="oneColumn"
     >
-      {coverData && <PDFCoverPage cover={coverData} fontFamily={withGlyphFallback(settings.fontFamily, needsGlyphFallback(coverText))} />}
+      {coverData && (
+        <PDFCoverPage
+          cover={coverData}
+          fontFamily={withGlyphFallback(settings.fontFamily, needsGlyphFallback(coverText))}
+          titleFontFamily={withGlyphFallback(settings.headingFont || settings.fontFamily, needsGlyphFallback(coverText))}
+        />
+      )}
       <PDFDocumentContent
         tokens={tokens}
         enablePageBreaks={hasPageBreaks}

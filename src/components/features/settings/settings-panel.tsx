@@ -4,8 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
-import { PDF_FONTS } from "@/constants/pdf";
-import type { CoverLayout, HeadingLevel, PaginationFormat, PaginationPosition, PDFFontFamily } from "@/types/pdf";
+import { accentOf } from "@/lib/document-style";
+import { StyleSettings } from "@/components/features/settings/style-settings";
+import type { CoverLayout, HeadingLevel, PaginationFormat, PaginationPosition } from "@/types/pdf";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -19,7 +20,7 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelProps) {
-  const { settings, updateSetting } = useMarkdownPDF();
+  const { settings, customNames, updateSetting } = useMarkdownPDF();
 
   return (
     // On the left and not modal, so that the preview stays visible while settings change
@@ -35,8 +36,8 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
             <TabsTrigger value="document" className={TAB_CLASS}>
               Document
             </TabsTrigger>
-            <TabsTrigger value="typography" className={TAB_CLASS}>
-              Typography
+            <TabsTrigger value="style" className={TAB_CLASS}>
+              Style
             </TabsTrigger>
             <TabsTrigger value="cover" className={TAB_CLASS}>
               Cover
@@ -54,16 +55,31 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
             <TabsContent value="document" className="m-0">
               <FieldGroup className="gap-3">
                 <FieldDescription>
-                  The file name is suggested when you save. Title, author and subject appear on the cover page.
+                  The file name is suggested when you save. Title, author and subtitle appear on the cover page
+                  {settings.cover.enabled ? (
+                    "."
+                  ) : (
+                    <>
+                      , which is off.{" "}
+                      <button
+                        type="button"
+                        onClick={() => updateSetting("cover", { ...settings.cover, enabled: true })}
+                        className="font-medium text-foreground underline underline-offset-4"
+                      >
+                        Turn on the cover page
+                      </button>
+                    </>
+                  )}{" "}
+                  Leave the file name or title empty to take it from the opened file or the first heading.
                 </FieldDescription>
 
                 <Field>
                   <FieldLabel htmlFor="setting-filename-field">Filename</FieldLabel>
                   <Input
                     id="setting-filename-field"
-                    value={settings.fileName}
+                    value={customNames.fileName}
                     onChange={(e) => updateSetting("fileName", e.target.value)}
-                    placeholder="ex: markdown-pdf-document"
+                    placeholder={settings.fileName}
                   />
                 </Field>
 
@@ -71,9 +87,9 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
                   <FieldLabel htmlFor="setting-title-field">Document Title</FieldLabel>
                   <Input
                     id="setting-title-field"
-                    value={settings.title}
+                    value={customNames.title}
                     onChange={(e) => updateSetting("title", e.target.value)}
-                    placeholder="ex: Markdown PDF Document"
+                    placeholder={settings.title}
                   />
                 </Field>
 
@@ -88,42 +104,20 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
                 </Field>
 
                 <Field>
-                  <FieldLabel htmlFor="setting-subject-field">Subject</FieldLabel>
+                  <FieldLabel htmlFor="setting-subject-field">Subtitle</FieldLabel>
                   <Input
                     id="setting-subject-field"
                     value={settings.subject}
                     onChange={(e) => updateSetting("subject", e.target.value)}
-                    placeholder="ex: Subject"
+                    placeholder="ex: Results for Q3 2026"
                   />
                 </Field>
               </FieldGroup>
             </TabsContent>
 
-            {/* TYPOGRAPHY */}
-            <TabsContent value="typography" className="m-0">
-              <FieldGroup className="gap-3">
-                <FieldDescription>Choose the font used in the PDF</FieldDescription>
-                <Field>
-                  <FieldLabel htmlFor="setting-font-field">Font Family</FieldLabel>
-                  <Select
-                    value={settings.fontFamily}
-                    onValueChange={(value) => updateSetting("fontFamily", value as PDFFontFamily)}
-                  >
-                    <SelectTrigger id="setting-font-field">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(Object.entries(PDF_FONTS) as [PDFFontFamily, (typeof PDF_FONTS)[PDFFontFamily]][]).map(
-                        ([key, { label }]) => (
-                          <SelectItem key={key} value={key}>
-                            {label}
-                          </SelectItem>
-                        ),
-                      )}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </FieldGroup>
+            {/* STYLE */}
+            <TabsContent value="style" className="m-0">
+              <StyleSettings />
             </TabsContent>
 
             {/* COVER */}
@@ -170,14 +164,14 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
                         <input
                           id="setting-cover-accent"
                           type="color"
-                          value={settings.cover.accentColor}
+                          value={settings.cover.accentColor || accentOf(settings)}
                           onChange={(e) => updateSetting("cover", { ...settings.cover, accentColor: e.target.value })}
                           className="h-9 w-12 rounded-md border border-input bg-background cursor-pointer"
                         />
                         <Input
                           value={settings.cover.accentColor}
                           onChange={(e) => updateSetting("cover", { ...settings.cover, accentColor: e.target.value })}
-                          placeholder="#3b82f6"
+                          placeholder={`Same as the text: ${accentOf(settings)}`}
                           className="font-mono text-sm"
                         />
                       </div>

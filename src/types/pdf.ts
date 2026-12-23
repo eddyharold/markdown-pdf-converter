@@ -2,7 +2,21 @@ import type { Style } from "@react-pdf/types";
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type PDFFontFamily = "Helvetica" | "Times-Roman" | "Geist" | "OpenSans" | "Roboto" | "Lora" | "Merriweather";
+export type PDFFontFamily =
+  | "Roboto"
+  | "Inter"
+  | "OpenSans"
+  | "IBMPlexSans"
+  | "Nunito"
+  | "Poppins"
+  | "Geist"
+  | "Helvetica"
+  | "Lora"
+  | "Merriweather"
+  | "SourceSerif"
+  | "EBGaramond"
+  | "PlayfairDisplay"
+  | "Times-Roman";
 
 export interface BookmarkSettings {
   enabled: boolean;
@@ -31,12 +45,38 @@ export interface PaginationSettings {
   countCover: boolean;
 }
 
+export type DocumentStyleId =
+  | "report"
+  | "modern"
+  | "editorial"
+  | "academic"
+  | "book"
+  | "resume"
+  | "tech"
+  | "friendly"
+  | "minimal";
+
+export type TextSize = "small" | "normal" | "large";
+export type Spacing = "compact" | "normal" | "relaxed";
+export type Margins = "narrow" | "normal" | "wide";
+export type CodeTheme = "dark" | "light";
+
 export interface PDFSettings {
   fileName: string;
   title: string;
   author: string;
   subject: string;
   fontFamily: PDFFontFamily;
+  style: DocumentStyleId;
+  /** Empty: headings use `fontFamily`. */
+  headingFont: PDFFontFamily | "";
+  /** Empty: the colour of the style. */
+  accentColor: string;
+  textSize: TextSize;
+  spacing: Spacing;
+  margins: Margins;
+  justify: boolean;
+  codeTheme: CodeTheme;
   bookmark: BookmarkSettings;
   cover: CoverSettings;
   pagination: PaginationSettings;

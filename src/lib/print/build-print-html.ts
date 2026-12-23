@@ -1,10 +1,12 @@
 import katexCssUrl from "katex/dist/katex.min.css?url";
-import { PDF_FONTS, SYNTAX_THEME } from "@/constants/pdf";
+import { MARGINS } from "@/constants/document-styles";
+import { LIGHT_SYNTAX_THEME, PDF_FONTS, SYNTAX_THEME } from "@/constants/pdf";
+import { accentOf, styleCss } from "@/lib/document-style";
 import { getMermaid } from "@/lib/mermaid-preprocess";
 import { renderHtml } from "@/lib/render-html";
 import { highlightCode } from "@/lib/syntax-highlighter";
 import { bindPunctuation, detectLanguage } from "@/lib/typography";
-import type { PDFFontFamily, PDFSettings } from "@/types/pdf";
+import type { PDFFontFamily, PDFSettings, SyntaxTheme } from "@/types/pdf";
 import printCss from "./print.css?raw";
 
 const codeLanguage = (code: Element) => code.className.match(/language-(\S+)/)?.[1];
@@ -59,9 +61,9 @@ async function renderMath(doc: Document) {
   return true;
 }
 
-function highlightBlocks(doc: Document) {
+function highlightBlocks(doc: Document, theme: SyntaxTheme) {
   for (const code of doc.querySelectorAll("pre > code")) {
-    const tokens = highlightCode(code.textContent ?? "", codeLanguage(code), SYNTAX_THEME);
+    const tokens = highlightCode(code.textContent ?? "", codeLanguage(code), theme);
     code.replaceChildren(
       ...tokens.map(({ content, color }) => {
         const span = doc.createElement("span");
@@ -80,6 +82,8 @@ function prepareLinks(doc: Document) {
   base.href = "about:srcdoc";
   base.target = "_blank";
   doc.head.prepend(base);
+  // The document may ask for rel="opener", which would let the opened site control this frame
+  for (const link of doc.querySelectorAll("a, area")) link.setAttribute("rel", "noopener noreferrer");
   for (const link of doc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) link.target = "_self";
 }
 
@@ -93,7 +97,8 @@ function bindTextPunctuation(doc: Document) {
   }
 }
 
-function addCover(doc: Document, { title, subject, author, cover }: PDFSettings) {
+function addCover(doc: Document, settings: PDFSettings) {
+  const { title, subject, author, cover } = settings;
   const element = (tag: string, className: string, text = "") => {
     const node = doc.createElement(tag);
     node.className = className;
@@ -103,7 +108,7 @@ function addCover(doc: Document, { title, subject, author, cover }: PDFSettings)
 
   const heading = doc.createElement("div");
   const accent = element("div", "accent");
-  accent.style.backgroundColor = cover.accentColor;
+  accent.style.backgroundColor = cover.accentColor || accentOf(settings);
   heading.append(element("h1", "", title), accent);
   if (subject) heading.append(element("div", "subtitle", subject));
 
@@ -122,21 +127,30 @@ function addCover(doc: Document, { title, subject, author, cover }: PDFSettings)
   doc.body.prepend(section);
 }
 
-function fontCss(fontFamily: PDFFontFamily) {
-  const { registration, mono } = PDF_FONTS[fontFamily];
+const fontStack = (fontFamily: PDFFontFamily) =>
+  fontFamily === "Times-Roman" ? `"Times New Roman", serif` : `"${fontFamily}", Arial, sans-serif`;
+
+function fontCss({ fontFamily, headingFont }: PDFSettings) {
   const face = (family: string, src: string, weight: number, style = "normal") =>
     `@font-face { font-family: "${family}"; src: url("${src}"); font-weight: ${weight}; font-style: ${style}; font-display: swap; }`;
+  const textFaces = (font: PDFFontFamily) => {
+    const { registration } = PDF_FONTS[font];
+    return registration?.fonts.map((f) => face(registration.family, f.src, f.fontWeight, f.fontStyle)) ?? [];
+  };
 
-  const faces = registration?.fonts.map((font) => face(registration.family, font.src, font.fontWeight, font.fontStyle)) ?? [];
+  const { mono } = PDF_FONTS[fontFamily];
+  const faces = textFaces(fontFamily);
+  if (headingFont && headingFont !== fontFamily) faces.push(...textFaces(headingFont));
   if (mono?.src) faces.push(face(mono.family, mono.src, 400));
   if (mono?.italicSrc) faces.push(face(mono.family, mono.italicSrc, 400, "italic"));
 
-  const body = fontFamily === "Times-Roman" ? `"Times New Roman", serif` : `"${fontFamily}", Arial, sans-serif`;
   const code = mono?.src ? `"${mono.family}", Consolas, monospace` : `Consolas, "Courier New", monospace`;
-  return `${faces.join("\n")}\nbody { font-family: ${body}; }\ncode, pre { font-family: ${code}; }`;
+  const headings = headingFont ? `\nh1, h2, h3, h4, h5, h6 { font-family: ${fontStack(headingFont)}; }` : "";
+  return `${faces.join("\n")}\nbody { font-family: ${fontStack(fontFamily)}; }\ncode, pre { font-family: ${code}; }${headings}`;
 }
 
-function pageCss({ pagination, cover }: PDFSettings) {
+function pageCss({ pagination, cover, margins }: PDFSettings) {
+  const { x, y } = MARGINS[margins];
   // CSS cannot subtract the cover from the total, so the total is left out when the
   // cover is not counted: "3" rather than a wrong "3 / 10".
   const skipCover = cover.enabled && !pagination.countCover;
@@ -157,7 +171,9 @@ function pageCss({ pagination, cover }: PDFSettings) {
   const emptyMargins = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"]
     .map((box) => `@${box} { content: ""; }`)
     .join(" ");
-  return `@page { size: A4; margin: 18mm 15mm; ${emptyMargins} ${number} }\n${hideOnCover}`;
+  // The variables lay out the preview and the cover, which `@page` does not reach
+  const variables = `:root { --margin-x: ${x}mm; --margin-y: ${y}mm; }`;
+  return `${variables}\n@page { size: A4; margin: ${y}mm ${x}mm; ${emptyMargins} ${number} }\n${hideOnCover}`;
 }
 
 /** Self-contained HTML page for the browser's own PDF engine. */
@@ -167,7 +183,7 @@ export async function buildPrintHtml(markdown: string, settings: PDFSettings): P
 
   await renderDiagrams(doc);
   const hasMath = await renderMath(doc);
-  highlightBlocks(doc);
+  highlightBlocks(doc, settings.codeTheme === "light" ? LIGHT_SYNTAX_THEME : SYNTAX_THEME);
   bindTextPunctuation(doc);
   prepareLinks(doc);
   if (settings.cover.enabled) addCover(doc, settings);
@@ -182,7 +198,7 @@ export async function buildPrintHtml(markdown: string, settings: PDFSettings): P
     doc.head.append(link);
   }
   const style = doc.createElement("style");
-  style.textContent = [fontCss(settings.fontFamily), pageCss(settings), printCss].join("\n");
+  style.textContent = [fontCss(settings), pageCss(settings), printCss, styleCss(settings)].join("\n");
   doc.head.append(style);
 
   return `<!DOCTYPE html>${doc.documentElement.outerHTML}`;

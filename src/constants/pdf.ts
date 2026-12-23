@@ -11,19 +11,68 @@ interface MonoFontRegistration {
   italicSrc?: string;
 }
 
+/** A font from the Fontsource CDN, in the three faces the PDF uses. */
+function webFont(label: string, family: string, pkg: string) {
+  const face = (name: string) => `https://cdn.jsdelivr.net/fontsource/fonts/${pkg}/latin-${name}.ttf`;
+  return {
+    label,
+    registration: {
+      family,
+      fonts: [
+        { src: face("400-normal"), fontWeight: 400 },
+        { src: face("400-italic"), fontWeight: 400, fontStyle: "italic" as const },
+        { src: face("700-normal"), fontWeight: 700 },
+      ],
+    },
+  };
+}
+
 // Keep versions pinned: `@latest` URLs can disappear, and one missing font fails the whole export.
 export const PDF_FONTS: Record<
   PDFFontFamily,
   { label: string; registration?: FontRegistration; mono?: MonoFontRegistration }
 > = {
-  Helvetica: {
-    label: "Helvetica",
-    mono: { family: "Courier", src: "" },
+  Roboto: {
+    label: "Roboto",
+    registration: {
+      family: "Roboto",
+      fonts: [
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-400-normal.ttf", fontWeight: 400 },
+        {
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-400-italic.ttf",
+          fontWeight: 400,
+          fontStyle: "italic",
+        },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-700-normal.ttf", fontWeight: 700 },
+      ],
+    },
   },
-  "Times-Roman": {
-    label: "Times Roman",
-    mono: { family: "Courier", src: "" },
+  Inter: webFont("Inter", "Inter", "inter@5.3.2"),
+  OpenSans: {
+    label: "Open Sans",
+    registration: {
+      family: "OpenSans",
+      fonts: [
+        { src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-regular.ttf", fontWeight: 400 },
+        {
+          src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-italic.ttf",
+          fontWeight: 400,
+          fontStyle: "italic",
+        },
+        { src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-700.ttf", fontWeight: 700 },
+      ],
+    },
   },
+  IBMPlexSans: {
+    ...webFont("IBM Plex Sans", "IBMPlexSans", "ibm-plex-sans@5.3.1"),
+    mono: {
+      family: "IBMPlexMono",
+      src: "https://cdn.jsdelivr.net/fontsource/fonts/ibm-plex-mono@5.3.2/latin-400-normal.ttf",
+      italicSrc: "https://cdn.jsdelivr.net/fontsource/fonts/ibm-plex-mono@5.3.2/latin-400-italic.ttf",
+    },
+  },
+  Nunito: webFont("Nunito", "Nunito", "nunito@5.3.1"),
+  Poppins: webFont("Poppins", "Poppins", "poppins@5.3.1"),
   Geist: {
     label: "Geist",
     registration: {
@@ -44,35 +93,9 @@ export const PDF_FONTS: Record<
       italicSrc: "https://cdn.jsdelivr.net/fontsource/fonts/geist-mono@5.3.1/latin-400-italic.ttf",
     },
   },
-  OpenSans: {
-    label: "Open Sans",
-    registration: {
-      family: "OpenSans",
-      fonts: [
-        { src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-regular.ttf", fontWeight: 400 },
-        {
-          src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-italic.ttf",
-          fontWeight: 400,
-          fontStyle: "italic",
-        },
-        { src: "https://cdn.jsdelivr.net/npm/open-sans-all@0.1.3/fonts/open-sans-700.ttf", fontWeight: 700 },
-      ],
-    },
-  },
-  Roboto: {
-    label: "Roboto",
-    registration: {
-      family: "Roboto",
-      fonts: [
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-400-normal.ttf", fontWeight: 400 },
-        {
-          src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-400-italic.ttf",
-          fontWeight: 400,
-          fontStyle: "italic",
-        },
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-700-normal.ttf", fontWeight: 700 },
-      ],
-    },
+  Helvetica: {
+    label: "Helvetica",
+    mono: { family: "Courier", src: "" },
   },
   Lora: {
     label: "Lora",
@@ -104,9 +127,16 @@ export const PDF_FONTS: Record<
       ],
     },
   },
+  SourceSerif: webFont("Source Serif", "SourceSerif", "source-serif-4@5.3.2"),
+  EBGaramond: webFont("EB Garamond", "EBGaramond", "eb-garamond@5.3.1"),
+  PlayfairDisplay: webFont("Playfair Display", "PlayfairDisplay", "playfair-display@5.3.1"),
+  "Times-Roman": {
+    label: "Times Roman",
+    mono: { family: "Courier", src: "" },
+  },
 };
 
-// Single syntax highlighting color palette (One Dark inspired)
+// Code colours for a dark background (One Dark inspired)
 export const SYNTAX_THEME: SyntaxTheme = {
   comment: "#6a737d",
   keyword: "#c678dd",
@@ -132,12 +162,47 @@ export const SYNTAX_THEME: SyntaxTheme = {
   default: "#e2e8f0",
 };
 
+/** Code colours for a light background (GitHub inspired). */
+export const LIGHT_SYNTAX_THEME: SyntaxTheme = {
+  comment: "#6e7781",
+  keyword: "#cf222e",
+  string: "#0a3069",
+  number: "#0550ae",
+  function: "#8250df",
+  operator: "#0550ae",
+  variable: "#953800",
+  punctuation: "#57606a",
+  "class-name": "#953800",
+  builtin: "#0550ae",
+  boolean: "#0550ae",
+  property: "#0550ae",
+  tag: "#116329",
+  "attr-name": "#0550ae",
+  "attr-value": "#0a3069",
+  selector: "#116329",
+  regex: "#0a3069",
+  important: "#cf222e",
+  shebang: "#6e7781",
+  "shell-symbol": "#116329",
+  environment: "#953800",
+  default: "#24292f",
+};
+
 export const DEFAULT_SETTINGS: PDFSettings = {
-  fileName: "markdown-pdf-document",
-  title: "Markdown PDF Document",
+  // Empty: taken from the document, see `lib/document-names.ts`
+  fileName: "",
+  title: "",
   author: "",
   subject: "",
-  fontFamily: "Geist",
+  fontFamily: "Roboto",
+  style: "report",
+  headingFont: "",
+  accentColor: "",
+  textSize: "normal",
+  spacing: "normal",
+  margins: "normal",
+  justify: false,
+  codeTheme: "dark",
   bookmark: {
     enabled: true,
     levels: [1, 2, 3],
@@ -145,7 +210,8 @@ export const DEFAULT_SETTINGS: PDFSettings = {
   cover: {
     enabled: false,
     layout: "minimal",
-    accentColor: "#3b82f6",
+    // Empty: the accent colour of the document
+    accentColor: "",
     showAuthor: true,
     showDate: true,
     customDate: "",

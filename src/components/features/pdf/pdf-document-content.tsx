@@ -4,18 +4,15 @@ import type { Style } from "@react-pdf/types";
 import PDFRenderer from "@/lib/pdf-renderer";
 import PDFParser from "@/lib/pdf-parser";
 import { withGlyphFallback } from "@/lib/pdf-fonts";
-import { PDF_FONTS, PDF_THEME, SYNTAX_THEME } from "@/constants/pdf";
+import { MARGINS } from "@/constants/document-styles";
+import { LIGHT_SYNTAX_THEME, PDF_FONTS, SYNTAX_THEME } from "@/constants/pdf";
+import { styledTheme } from "@/lib/document-style";
 import type { ImageSizes } from "@/lib/pdf-images";
-import type { PaginationSettings, PDFFontFamily, PDFSettings, PDFThemeStyle } from "@/types/pdf";
+import type { PaginationSettings, PDFSettings, PDFThemeStyle } from "@/types/pdf";
 
+const HEADING_KEYS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
 const FONT_OVERRIDE_KEYS = [
   "page",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
   "strong",
   "em",
   "tableHeaderRow",
@@ -25,12 +22,22 @@ const FONT_OVERRIDE_KEYS = [
 const MONO_OVERRIDE_KEYS = ["code", "inlineMath", "blockMathText"] as const;
 const CODE_BLOCK_KEYS = ["codeBlock", "codeText", "checkbox"] as const;
 
-function applyFontFamily(theme: PDFThemeStyle, fontFamily: PDFFontFamily, glyphFallback: boolean): PDFThemeStyle {
+function applyFontFamily(
+  theme: PDFThemeStyle,
+  { fontFamily, headingFont }: PDFSettings,
+  glyphFallback: boolean,
+): PDFThemeStyle {
   const bodyFamily = withGlyphFallback(fontFamily, glyphFallback);
   const overrides: PDFThemeStyle = {};
   for (const key of FONT_OVERRIDE_KEYS) {
     if (theme[key]) {
       overrides[key] = { ...(theme[key] as Style), fontFamily: bodyFamily };
+    }
+  }
+  const headingFamily = withGlyphFallback(headingFont || fontFamily, glyphFallback);
+  for (const key of HEADING_KEYS) {
+    if (theme[key]) {
+      overrides[key] = { ...(theme[key] as Style), fontFamily: headingFamily };
     }
   }
   const monoFamily = withGlyphFallback(
@@ -78,8 +85,6 @@ function formatPageNumber(
 const paginationBaseStyle: Style = {
   position: "absolute",
   top: 810,
-  left: 40,
-  right: 40,
   fontSize: 9,
   color: "#94a3b8",
 };
@@ -89,9 +94,11 @@ interface PageNumberProps {
   fontFamily: string;
   /** How many leading pages (cover) to skip from the displayed numbering. */
   skip: number;
+  /** Left and right page margin. */
+  margin: number;
 }
 
-const PageNumber = ({ pagination, fontFamily, skip }: PageNumberProps) => {
+const PageNumber = ({ pagination, fontFamily, skip, margin }: PageNumberProps) => {
   const offset = pagination.countCover ? 0 : skip;
   const align: Style["textAlign"] =
     pagination.position === "left" ? "left" : pagination.position === "right" ? "right" : "center";
@@ -99,7 +106,7 @@ const PageNumber = ({ pagination, fontFamily, skip }: PageNumberProps) => {
   return (
     <Text
       fixed
-      style={{ ...paginationBaseStyle, fontFamily, textAlign: align }}
+      style={{ ...paginationBaseStyle, left: margin, right: margin, fontFamily, textAlign: align }}
       render={({ pageNumber, totalPages }) =>
         formatPageNumber(pageNumber, totalPages, pagination.format, offset) ?? ""
       }
@@ -110,7 +117,7 @@ const PageNumber = ({ pagination, fontFamily, skip }: PageNumberProps) => {
 interface PDFDocumentContentProps {
   tokens: Token[];
   enablePageBreaks?: boolean;
-  settings?: PDFSettings;
+  settings: PDFSettings;
   /** Number of pages rendered before the content (e.g. cover). Used by pagination. */
   leadingPagesOffset?: number;
   /** Add a fallback font for glyphs the selected font lacks. */
@@ -126,11 +133,13 @@ export const PDFDocumentContent = ({
   glyphFallback = false,
   imageSizes,
 }: PDFDocumentContentProps) => {
-  const fontFamily = settings?.fontFamily || "Geist";
-  const styles = applyFontFamily(PDF_THEME, fontFamily, glyphFallback);
-  const renderer = new PDFRenderer({ styles, bookmark: settings?.bookmark, syntaxTheme: SYNTAX_THEME, imageSizes });
+  const { fontFamily } = settings;
+  const styles = applyFontFamily(styledTheme(settings), settings, glyphFallback);
+  const syntaxTheme = settings.codeTheme === "light" ? LIGHT_SYNTAX_THEME : SYNTAX_THEME;
+  const margin = MARGINS[settings.margins].points;
+  const renderer = new PDFRenderer({ styles, bookmark: settings.bookmark, syntaxTheme, imageSizes });
   const parser = new PDFParser({ renderer });
-  const pagination = settings?.pagination;
+  const { pagination } = settings;
   const showPagination = pagination?.enabled === true;
 
   if (!enablePageBreaks) {
@@ -138,7 +147,7 @@ export const PDFDocumentContent = ({
       <Page size="A4" wrap style={styles.page}>
         <View>{parser.parse(tokens)}</View>
         {showPagination && pagination && (
-          <PageNumber pagination={pagination} fontFamily={fontFamily} skip={leadingPagesOffset} />
+          <PageNumber pagination={pagination} fontFamily={fontFamily} skip={leadingPagesOffset} margin={margin} />
         )}
       </Page>
     );
@@ -168,7 +177,7 @@ export const PDFDocumentContent = ({
         <Page key={`page-${index}`} wrap size="A4" style={styles.page}>
           {parser.parse(pageTokens)}
           {showPagination && pagination && (
-            <PageNumber pagination={pagination} fontFamily={fontFamily} skip={leadingPagesOffset} />
+            <PageNumber pagination={pagination} fontFamily={fontFamily} skip={leadingPagesOffset} margin={margin} />
           )}
         </Page>
       ))}

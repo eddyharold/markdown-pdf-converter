@@ -3,6 +3,7 @@ import { Toaster } from "sonner";
 import { AppHeader } from "@/components/layout/app-header";
 import { ClearEditorAction } from "@/components/features/actions/clear-editor-action";
 import { PDFExportAction } from "@/components/features/actions/pdf-export-action";
+import { RecentDocumentsAction } from "@/components/features/actions/recent-documents-action";
 import { SavePDFAction } from "@/components/features/actions/save-pdf-action";
 import { SettingsAction } from "@/components/features/actions/settings-action";
 import { UploadMarkdownAction } from "@/components/features/actions/upload-markdown-action";
@@ -10,7 +11,9 @@ import { FileDropZone } from "@/components/features/markdown/file-drop-zone";
 import { MarkdownEditor } from "@/components/features/markdown/markdown-editor";
 import { WelcomePanel } from "@/components/features/markdown/welcome-panel";
 import { PDFLivePreview } from "@/components/features/pdf/pdf-live-preview";
+import { StylePicker } from "@/components/features/pdf/style-picker";
 import { Button } from "@/components/ui/button";
+import { useLaunchedFiles } from "@/hooks/use-launched-files";
 import { cn } from "@/lib/utils";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 import { useThemeContext } from "@/providers/theme-provider";
@@ -24,6 +27,8 @@ export function MarkdownPDFConverter() {
   const { resolvedTheme } = useThemeContext();
   // Small screens show one side at a time, or both while the document is empty
   const [view, setView] = useState<View>("write");
+  useLaunchedFiles();
+  const [pageCount, setPageCount] = useState(0);
 
   const wordCount = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
 
@@ -35,6 +40,7 @@ export function MarkdownPDFConverter() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2">
             <UploadMarkdownAction />
+            <RecentDocumentsAction />
             <ClearEditorAction />
           </div>
 
@@ -75,8 +81,9 @@ export function MarkdownPDFConverter() {
             </section>
 
             <section className={cn("min-h-0 flex-col lg:flex", view === "preview" || !canExport ? "flex" : "hidden")}>
-              <PaneTitle title="PDF preview" detail={canExport ? "Split into pages when you save" : undefined} />
-              <div className="min-h-0 flex-1 bg-muted/50">{canExport ? <PDFLivePreview /> : <WelcomePanel />}</div>
+              <PaneTitle title="PDF preview" detail={canExport && pageCount > 0 ? plural(pageCount, "page") : undefined} />
+              {canExport && <StylePicker />}
+              <div className="min-h-0 flex-1 bg-muted/50">{canExport ? <PDFLivePreview onPageCount={setPageCount} /> : <WelcomePanel />}</div>
             </section>
           </div>
 

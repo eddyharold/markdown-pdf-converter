@@ -2,6 +2,7 @@ import { Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { HelpAction } from "@/components/features/actions/help-action";
+import { InstallAction } from "@/components/features/actions/install-action";
 import { useThemeContext } from "@/providers/theme-provider";
 
 export function AppHeader() {
@@ -18,6 +19,7 @@ export function AppHeader() {
         </div>
 
         <div className="flex items-center gap-1">
+          <InstallAction />
           <HelpAction />
           <Tooltip>
             <TooltipTrigger asChild>

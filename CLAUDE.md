@@ -36,11 +36,11 @@ No test runner is configured. Do not attempt to run tests.
 **Save as PDF and live preview** (same HTML and CSS, so they match): Markdown → sanitized HTML → `buildPrintHtml` → script-less iframe → `print()`
 
 - **HTML**: `src/lib/print/build-print-html.ts` — diagrams, formulas, code colours, cover, page numbers. Styles in `src/lib/print/print.css`.
-- **Print**: `src/lib/print/print-document.ts`. **Preview**: `src/components/features/pdf/pdf-live-preview.tsx`.
+- **Print**: `src/lib/print/print-document.ts`. **Preview**: `src/components/features/pdf/pdf-live-preview.tsx`. `src/lib/print/paginate.ts` cuts it into pages with CSS columns, which break like printed pages. A new break rule in `print.css` may need a column equivalent there.
 
 **Quick download**: Markdown → `marked` AST → `PDFParser` → `PDFRenderer` → `@react-pdf/renderer` components → PDF blob. No formulas or flowcharts.
 
-- **State**: `MarkdownPDFProvider` (`src/providers/markdown-pdf-provider.tsx`) — React Context holding markdown content, settings, metadata. The draft is kept in localStorage (`src/lib/saved-document.ts`).
+- **State**: `MarkdownPDFProvider` (`src/providers/markdown-pdf-provider.tsx`) — React Context holding markdown content, settings, metadata. The draft is kept in localStorage (`src/lib/saved-document.ts`), and replaced or cleared documents in `src/lib/recent-documents.ts`.
 - **Parser**: `src/lib/pdf-parser.tsx` — walks marked token tree, delegates to renderer.
 - **Renderer**: `src/lib/pdf-renderer.tsx` — converts tokens to react-pdf components.
 - **Document**: `src/components/features/pdf/pdf-document.tsx` — assembles final PDF.
@@ -63,11 +63,13 @@ Vite `manualChunks` splits react-vendor, react-pdf, and radix-ui into separate b
 
 ## Key Conventions
 
-- **Theme**: one PDF theme. Keep `PDF_THEME` (`src/constants/pdf.ts`, react-pdf) and `print.css` visually close.
+- **Theme**: `PDF_THEME` (`src/constants/pdf.ts`, react-pdf) and `print.css` are the "Report" style: keep them visually close. Other styles are defined once in `src/constants/document-styles.ts` and turned into both by `src/lib/document-style.ts`.
 - **Page breaks**: `~~~` horizontal rule syntax triggers manual page breaks in PDF output.
 - **Bookmarks**: Configurable heading levels (1-6), Quick download only.
-- **Fonts**: CDN-hosted Open Sans + DejaVu Sans Mono registered with `@react-pdf/renderer`.
-- **Settings shape**: `PDFSettings` contains `fileName`, `title`, `author`, `subject`, `fontFamily`, `bookmark`, `cover`, `pagination`.
+- **Fonts**: `PDF_FONTS` (`src/constants/pdf.ts`), Roboto by default, loaded from a CDN by both PDF paths. Each needs regular, italic and bold. DejaVu Sans Mono for code blocks in Quick download.
+- **Saved settings**: a new default does not reach existing drafts on its own. Add an upgrade step in `src/lib/saved-document.ts`.
+- **Settings shape**: `PDFSettings` contains `fileName`, `title`, `author`, `subject`, `fontFamily`, `style`, `headingFont`, `accentColor`, `textSize`, `spacing`, `margins`, `justify`, `codeTheme`, `bookmark`, `cover`, `pagination`.
+- **Offline**: `pwa/service-worker-plugin.ts` writes `sw.js` at build time. It only runs in production, so check offline behaviour with `npm run build` and `npm run preview`. Add any new CDN host to `ASSET_HOSTS` in `pwa/service-worker.js`.
 - No backend, no environment variables — fully client-side, all config is hardcoded or prop-driven.
 
 ### File Naming

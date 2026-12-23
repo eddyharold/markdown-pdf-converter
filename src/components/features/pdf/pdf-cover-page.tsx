@@ -14,6 +14,7 @@ export interface CoverData {
 interface PDFCoverPageProps {
   cover: CoverData;
   fontFamily: string | string[];
+  titleFontFamily: string | string[];
 }
 
 const baseStyles: Record<string, Style> = {
@@ -104,8 +105,8 @@ const baseStyles: Record<string, Style> = {
   },
 };
 
-const MinimalLayout = ({ cover, fontFamily }: PDFCoverPageProps) => {
-  const titleStyle = { ...baseStyles.title, fontFamily };
+const MinimalLayout = ({ cover, fontFamily, titleFontFamily }: PDFCoverPageProps) => {
+  const titleStyle = { ...baseStyles.title, fontFamily: titleFontFamily };
   const subtitleStyle = { ...baseStyles.subtitle, fontFamily };
   const metaLabelStyle = { ...baseStyles.metaLabel, fontFamily };
   const metaValueStyle = { ...baseStyles.metaValue, fontFamily };
@@ -140,8 +141,8 @@ const MinimalLayout = ({ cover, fontFamily }: PDFCoverPageProps) => {
   );
 };
 
-const CenteredLayout = ({ cover, fontFamily }: PDFCoverPageProps) => {
-  const titleStyle = { ...baseStyles.titleCentered, fontFamily };
+const CenteredLayout = ({ cover, fontFamily, titleFontFamily }: PDFCoverPageProps) => {
+  const titleStyle = { ...baseStyles.titleCentered, fontFamily: titleFontFamily };
   const subtitleStyle = { ...baseStyles.subtitleCentered, fontFamily };
   const metaLabelStyle = { ...baseStyles.metaLabel, fontFamily, textAlign: "center" as const };
   const metaValueStyle = { ...baseStyles.metaValue, fontFamily, textAlign: "center" as const };
@@ -172,7 +173,7 @@ const CenteredLayout = ({ cover, fontFamily }: PDFCoverPageProps) => {
   );
 };
 
-export const PDFCoverPage = ({ cover, fontFamily }: PDFCoverPageProps) => {
+export const PDFCoverPage = ({ cover, fontFamily, titleFontFamily }: PDFCoverPageProps) => {
   const pageStyle =
     cover.layout === "centered"
       ? [baseStyles.page, baseStyles.pageCentered]
@@ -181,9 +182,9 @@ export const PDFCoverPage = ({ cover, fontFamily }: PDFCoverPageProps) => {
   return (
     <Page size="A4" style={pageStyle}>
       {cover.layout === "centered" ? (
-        <CenteredLayout cover={cover} fontFamily={fontFamily} />
+        <CenteredLayout cover={cover} fontFamily={fontFamily} titleFontFamily={titleFontFamily} />
       ) : (
-        <MinimalLayout cover={cover} fontFamily={fontFamily} />
+        <MinimalLayout cover={cover} fontFamily={fontFamily} titleFontFamily={titleFontFamily} />
       )}
     </Page>
   );
