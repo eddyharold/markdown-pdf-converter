@@ -1,27 +1,15 @@
-import { Upload } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useEffect } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { shortcutLabel, useShortcut } from "@/hooks/use-shortcut";
 import { useUploadMarkdown } from "@/hooks/use-upload-markdown";
-import { Kbd } from "@/components/ui/kbd";
+
+const SHORTCUT_KEYS = ["u"];
 
 export function UploadMarkdownAction() {
-  const {
-    triggerFileInput: triggerFileInputUpload,
-    uploadMarkdown,
-    fileInputRef,
-  } = useUploadMarkdown();
+  const { triggerFileInput, uploadMarkdown, fileInputRef } = useUploadMarkdown();
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "u") {
-        e.preventDefault();
-        triggerFileInputUpload();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [triggerFileInputUpload]);
+  useShortcut(SHORTCUT_KEYS, triggerFileInput);
 
   return (
     <>
@@ -32,14 +20,22 @@ export function UploadMarkdownAction() {
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) uploadMarkdown(file);
+          // Lets the same file be opened again after an edit
+          e.target.value = "";
         }}
         className="hidden"
+        aria-label="Markdown file"
       />
 
-      <Button onClick={triggerFileInputUpload} variant="outline" aria-label="Upload file">
-        <Upload />
-        Upload file <Kbd>Ctrl + U</Kbd>
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button onClick={triggerFileInput} variant="outline">
+            <FolderOpen />
+            Open file
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Or drop it anywhere on the page ({shortcutLabel("u")})</TooltipContent>
+      </Tooltip>
     </>
   );
 }

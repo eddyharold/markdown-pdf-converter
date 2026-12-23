@@ -1,57 +1,103 @@
+import { useState } from "react";
 import { Toaster } from "sonner";
 import { AppHeader } from "@/components/layout/app-header";
+import { ClearEditorAction } from "@/components/features/actions/clear-editor-action";
+import { PDFExportAction } from "@/components/features/actions/pdf-export-action";
+import { SavePDFAction } from "@/components/features/actions/save-pdf-action";
+import { SettingsAction } from "@/components/features/actions/settings-action";
+import { UploadMarkdownAction } from "@/components/features/actions/upload-markdown-action";
+import { FileDropZone } from "@/components/features/markdown/file-drop-zone";
 import { MarkdownEditor } from "@/components/features/markdown/markdown-editor";
-import { MarkdownPreview } from "@/components/features/markdown/markdown-preview";
-import { useMarkdownPDF } from "./providers/markdown-pdf-provider";
-import { UploadMarkdownAction } from "./components/features/actions/upload-markdown-action";
-import { LoadSampleAction } from "./components/features/actions/load-sample-action";
-import { PDFPreviewAction } from "./components/features/actions/pdf-preview-action";
-import { PDFExportAction } from "./components/features/actions/pdf-export-action";
-import { PrintAction } from "./components/features/actions/print-action";
-import { SettingsAction } from "./components/features/actions/settings-action";
-import { ResetEditorAction } from "./components/features/actions/reset-editor-action";
+import { WelcomePanel } from "@/components/features/markdown/welcome-panel";
+import { PDFLivePreview } from "@/components/features/pdf/pdf-live-preview";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
+import { useThemeContext } from "@/providers/theme-provider";
+
+type View = "write" | "preview";
+
+const plural = (count: number, word: string) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
 
 export function MarkdownPDFConverter() {
-  const { markdown } = useMarkdownPDF();
+  const { markdown, canExport, isSaved } = useMarkdownPDF();
+  const { resolvedTheme } = useThemeContext();
+  // Small screens show one side at a time, or both while the document is empty
+  const [view, setView] = useState<View>("write");
 
-  const lineCount = markdown.split("\n").length;
-  const charCount = markdown.length;
   const wordCount = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
+
   return (
-    <div className="min-h-screen flex flex-col bg-[radial-gradient(circle,oklch(0.94_0_0)_1px,transparent_1px)] dark:bg-[radial-gradient(circle,oklch(0.22_0.012_250)_1px,transparent_1px)] bg-size-[24px_24px]">
+    <div className="flex h-dvh flex-col bg-muted/40">
       <AppHeader />
 
-      <main className="flex-1 container mx-auto p-4 pt-12">
-        <div className="mb-4 flex justify-between">
-          <div className="flex gap-2">
+      <main className="flex min-h-0 w-full flex-1 flex-col gap-3 p-3 lg:px-6 lg:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
             <UploadMarkdownAction />
-            <LoadSampleAction />
-            <ResetEditorAction />
+            <ClearEditorAction />
           </div>
 
-          <div className="flex gap-2">
-            <PDFPreviewAction />
-            <PDFExportAction />
-            <PrintAction />
+          <div className="flex flex-wrap gap-2">
             <SettingsAction />
+            <PDFExportAction />
+            <SavePDFAction />
           </div>
         </div>
 
-        <div className="flex flex-col overflow-hidden border border-border rounded-lg bg-card h-[calc(100vh-12rem)]">
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 divide-x divide-border min-h-0">
-            <MarkdownEditor />
-            <MarkdownPreview />
+        <div className={cn("grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 lg:hidden", !canExport && "hidden")}>
+          {(["write", "preview"] as const).map((name) => (
+            <Button
+              key={name}
+              size="sm"
+              variant="ghost"
+              aria-pressed={view === name}
+              onClick={() => setView(name)}
+              className={cn("capitalize", view === name && "bg-card shadow-xs hover:bg-card dark:hover:bg-card")}
+            >
+              {name}
+            </Button>
+          ))}
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
+          <div
+            className={cn(
+              "grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2 lg:grid-rows-1 lg:divide-x lg:divide-border",
+              !canExport && "grid-rows-[1fr_2fr]",
+            )}
+          >
+            <section className={cn("min-h-0 flex-col lg:flex", view === "write" || !canExport ? "flex" : "hidden")}>
+              <PaneTitle title="Markdown" />
+              <div className="min-h-0 flex-1">
+                <MarkdownEditor />
+              </div>
+            </section>
+
+            <section className={cn("min-h-0 flex-col lg:flex", view === "preview" || !canExport ? "flex" : "hidden")}>
+              <PaneTitle title="PDF preview" detail={canExport ? "Split into pages when you save" : undefined} />
+              <div className="min-h-0 flex-1 bg-muted/50">{canExport ? <PDFLivePreview /> : <WelcomePanel />}</div>
+            </section>
           </div>
 
-          <div className="shrink-0 border-t border-border bg-muted/50 px-4 py-2 text-xs text-muted-foreground flex items-center gap-4">
-            <span>{charCount.toLocaleString()} characters</span>
-            <span>{wordCount.toLocaleString()} words</span>
-            <span>{lineCount.toLocaleString()} lines</span>
+          <div className="flex shrink-0 items-center justify-between gap-4 border-t border-border bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
+            <span>{plural(wordCount, "word")}</span>
+            {canExport && <span>{isSaved ? "Draft kept in this browser" : "Draft not kept: browser storage is full or off"}</span>}
           </div>
         </div>
       </main>
 
-      <Toaster position="bottom-right" richColors />
+      <FileDropZone />
+      <Toaster position="bottom-center" richColors theme={resolvedTheme} />
+    </div>
+  );
+}
+
+function PaneTitle({ title, detail }: { title: string; detail?: string }) {
+  return (
+    <div className="hidden h-9 shrink-0 items-center justify-between gap-4 border-b border-border px-4 text-xs lg:flex">
+      <h2 className="font-medium">{title}</h2>
+      {detail && <span className="truncate text-muted-foreground">{detail}</span>}
     </div>
   );
 }

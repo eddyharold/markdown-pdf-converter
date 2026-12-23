@@ -1,46 +1,49 @@
-export const SAMPLE_MARKDOWN = `# Welcome to md→pdf
+export const SAMPLE_MARKDOWN = `# Quarterly report
 
-A modern markdown to PDF converter with live preview.
+This example shows what you can write. Edit it on the left: the preview follows.
 
-## Features
+## Text
 
-- **Live Preview**: See your changes in real-time
-- **Multiple Themes**: Choose from Modern, Classic, or Minimal
-- **Drag & Drop**: Simply drop your .md files
-- **Keyboard Shortcuts**: Fast workflow with shortcuts
+Use **bold**, *italic*, \`code\` and [links](https://www.markdownguide.org/basic-syntax/).
 
-## Code Example
+- Lists for quick points
+- [x] Checkboxes for things done
+- [ ] And things left to do
+
+> [!TIP]
+> Boxes like this one draw attention to what matters.
+
+## Table
+
+| Product | Units | Revenue |
+|:--------|------:|--------:|
+| Basic   |   120 | $1,200  |
+| Pro     |    45 | $2,250  |
+
+## Diagram
+
+\`\`\`mermaid
+flowchart LR
+  A[Write] --> B[Check] --> C[Save as PDF]
+\`\`\`
+
+## Formula
+
+$$
+growth = \\frac{new - old}{old} \\times 100
+$$
+
+~~~
+
+## Code
+
+The line with three tildes above started a new page.
 
 \`\`\`javascript
 function greet(name) {
   return \`Hello, \${name}!\`;
 }
 \`\`\`
-
-## Table Example
-
-| Feature | Status |
-|---------|--------|
-| Preview | ✓ |
-| Export | ✓ |
-| Themes | ✓ |
-
-> "The best way to predict the future is to create it." — Peter Drucker
-
----
-
-Use \`~~~\` on its own line to create page breaks in your PDF.
 `;
 
-export const MARKDOWN_EDITOR_PLACEHOLDER = `Start typing your markdown here...
-
-# Welcome to md→pdf
-
-Write your content using **Markdown** syntax.
-
-## Features
-- Live preview
-- Multiple PDF themes
-- Drag & drop file upload
-
-Use ~~~ for page breaks in PDF`;
+export const MARKDOWN_EDITOR_PLACEHOLDER = `Type or paste your Markdown here, or drop a file anywhere on the page.`;

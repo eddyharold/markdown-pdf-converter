@@ -1,5 +1,7 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Kbd } from "@/components/ui/kbd";
 import { Separator } from "@/components/ui/separator";
+import { shortcutLabel } from "@/hooks/use-shortcut";
 
 interface HelpPanelProps {
   openHelp: boolean;
@@ -9,10 +11,10 @@ interface HelpPanelProps {
 export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
   return (
     <Sheet open={openHelp} onOpenChange={setOpenHelp}>
-      <SheetContent side="right" className="overflow-y-auto">
+      <SheetContent side="right" className="overflow-y-auto sm:max-w-2xl">
         <SheetHeader>
-          <SheetTitle>Help & Documentation</SheetTitle>
-          <SheetDescription>Learn how to use the Markdown to PDF converter</SheetDescription>
+          <SheetTitle>Help</SheetTitle>
+          <SheetDescription>Shortcuts, syntax and what happens to your document</SheetDescription>
         </SheetHeader>
 
         <div className="p-4 space-y-6">
@@ -20,11 +22,10 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
           <section>
             <h3 className="text-sm font-semibold mb-3">Keyboard Shortcuts</h3>
             <div className="space-y-2">
-              <ShortcutItem keys={["Ctrl", "O"]} description="Upload a file" />
-              <ShortcutItem keys={["Ctrl", "P"]} description="Preview PDF" />
-              <ShortcutItem keys={["Ctrl", "Enter"]} description="Export PDF" />
-              <ShortcutItem keys={["Ctrl", ","]} description="Open settings" />
-              <ShortcutItem keys={["F1"]} description="Toggle help" />
+              <ShortcutItem keys={shortcutLabel("u")} description="Open a file" />
+              <ShortcutItem keys={shortcutLabel("e")} description="Save as PDF" />
+              <ShortcutItem keys={shortcutLabel(",")} description="Settings" />
+              <ShortcutItem keys="F1" description="Help" />
             </div>
           </section>
 
@@ -40,7 +41,7 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
               <SyntaxItem title="Link" example="[text](url)" />
               <SyntaxItem title="Image" example="![alt](url)" />
               <SyntaxItem title="Code" example="`inline code`" />
-              <SyntaxItem title="Code Block" example="```language\ncode\n```" />
+              <SyntaxItem title="Code Block" example={"```js\ncode\n```"} />
               <SyntaxItem title="Blockquote" example="> quoted text" />
               <SyntaxItem title="List" example="- item or 1. item" />
             </div>
@@ -55,39 +56,43 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
               <div>
                 <p className="font-medium text-foreground">Page Breaks</p>
                 <p>
-                  Use <code className="bg-muted px-1.5 py-0.5 rounded text-xs">~~~</code> on a line by itself to insert a page break in the PDF.
+                  Use <code className="bg-muted px-1.5 py-0.5 rounded text-xs">~~~</code> on a line by itself to insert
+                  a page break in the PDF.
                 </p>
               </div>
               <div>
                 <p className="font-medium text-foreground">Tables</p>
-                <p>Tables are fully supported with proper column alignment using standard markdown table syntax.</p>
+                <p>
+                  Align a column with colons: <code className="bg-muted px-1.5 py-0.5 rounded text-xs">|--:|</code> puts
+                  numbers on the right.
+                </p>
               </div>
               <div>
-                <p className="font-medium text-foreground">Images</p>
-                <p>Remote images (http/https URLs) are supported and will be embedded in the PDF.</p>
+                <p className="font-medium text-foreground">Diagrams</p>
+                <p>
+                  A code block marked <code className="bg-muted px-1.5 py-0.5 rounded text-xs">mermaid</code> becomes a
+                  diagram.
+                </p>
+              </div>
+              <div>
+                <p className="font-medium text-foreground">Formulas</p>
+                <p>
+                  <code className="bg-muted px-1.5 py-0.5 rounded text-xs">$x^2$</code> in a sentence, or between two{" "}
+                  <code className="bg-muted px-1.5 py-0.5 rounded text-xs">$$</code> lines for a formula on its own.
+                </p>
               </div>
             </div>
           </section>
 
           <Separator />
 
-          {/* Themes */}
+          {/* Privacy */}
           <section>
-            <h3 className="text-sm font-semibold mb-3">PDF Themes</h3>
-            <div className="space-y-2 text-sm text-muted-foreground">
-              <div>
-                <p className="font-medium text-foreground">Modern</p>
-                <p>Clean design with blue accents and sans-serif typography.</p>
-              </div>
-              <div>
-                <p className="font-medium text-foreground">Classic</p>
-                <p>Traditional look with amber accents and serif-like typography.</p>
-              </div>
-              <div>
-                <p className="font-medium text-foreground">Minimal</p>
-                <p>Stark black and white aesthetic for maximum readability.</p>
-              </div>
-            </div>
+            <h3 className="text-sm font-semibold mb-3">Your document</h3>
+            <p className="text-sm text-muted-foreground">
+              It is never uploaded. A draft is kept in this browser so that you find it when you come back; Clear
+              removes it. Images given by a web address are loaded from their site.
+            </p>
           </section>
 
           <Separator />
@@ -95,7 +100,7 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
           {/* Supported File Types */}
           <section>
             <h3 className="text-sm font-semibold mb-3">Supported File Types</h3>
-            <p className="text-sm text-muted-foreground">You can upload files with the following extensions:</p>
+            <p className="text-sm text-muted-foreground">You can open files with these extensions:</p>
             <ul className="mt-2 text-sm text-muted-foreground list-disc list-inside">
               <li>.md (Markdown)</li>
               <li>.markdown (Markdown)</li>
@@ -108,18 +113,11 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
   );
 }
 
-function ShortcutItem({ keys, description }: { keys: string[]; description: string }) {
+function ShortcutItem({ keys, description }: { keys: string; description: string }) {
   return (
     <div className="flex items-center justify-between text-sm">
       <span className="text-muted-foreground">{description}</span>
-      <div className="flex items-center gap-1">
-        {keys.map((key, index) => (
-          <span key={index}>
-            <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono">{key}</kbd>
-            {index < keys.length - 1 && <span className="mx-0.5 text-muted-foreground">+</span>}
-          </span>
-        ))}
-      </div>
+      <Kbd>{keys}</Kbd>
     </div>
   );
 }

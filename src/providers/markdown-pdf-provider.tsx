@@ -1,52 +1,84 @@
-import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { toast } from "sonner";
 import { type PDFSettings, type PDFMetadata } from "@/types/pdf";
 import { DEFAULT_SETTINGS } from "@/constants/pdf";
+import { readSavedDocument, saveDocument } from "@/lib/saved-document";
 
-export interface MarkdownPDFContextState {
+interface MarkdownPDFContextState {
   markdown: string;
   settings: PDFSettings;
 }
 
-export interface MarkdownPDFContextActions {
+interface MarkdownPDFContextActions {
   setMarkdown: (markdown: string) => void;
 
-  setSettings: (settings: PDFSettings) => void;
   updateSetting: <K extends keyof PDFSettings>(key: K, value: PDFSettings[K]) => void;
-  updateSettingBulk: (settings: Partial<PDFSettings>) => void;
 
-  reset: () => void;
+  /** Replaces the text; the name becomes the PDF file name and title. */
+  openDocument: (markdown: string, name: string) => void;
+  clear: () => void;
 }
 
-export interface MarkdownPDFContextValue extends MarkdownPDFContextState, MarkdownPDFContextActions {
+interface MarkdownPDFContextValue extends MarkdownPDFContextState, MarkdownPDFContextActions {
   metadata: PDFMetadata;
   canExport: boolean;
+  /** Whether the draft will still be there after a reload. */
+  isSaved: boolean;
 }
 
-export const MarkdownPDFContext = createContext<MarkdownPDFContextValue | null>(null);
+const MarkdownPDFContext = createContext<MarkdownPDFContextValue | null>(null);
+
+const SAVE_DELAY_MS = 200;
 
 interface MarkdownPDFProviderProps {
   children: ReactNode;
 }
 
 export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
-  const [markdown, setMarkdown] = useState("");
+  const [initialDocument] = useState(readSavedDocument);
+  const [markdown, setMarkdown] = useState(initialDocument.markdown);
+  const [settings, setSettings] = useState<PDFSettings>(initialDocument.settings);
+  const [isSaved, setIsSaved] = useState(true);
 
-  const [settings, setSettings] = useState<PDFSettings>(DEFAULT_SETTINGS);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSaved(saveDocument({ markdown, settings })), SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [markdown, settings]);
 
   const updateSetting = useCallback(<K extends keyof PDFSettings>(key: K, value: PDFSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const updateSettingBulk = useCallback((settings: Partial<PDFSettings>) => {
-    setSettings((prev) => ({ ...prev, ...settings }));
-  }, []);
+  const replaceDocument = useCallback(
+    (nextMarkdown: string, names: Pick<PDFSettings, "fileName" | "title">, message: string) => {
+      setMarkdown(nextMarkdown);
+      setSettings((prev) => ({ ...prev, ...names }));
 
-  const reset = useCallback(() => {
-    setMarkdown("");
-    setSettings(DEFAULT_SETTINGS);
-    toast.info("Editor cleared");
-  }, []);
+      // Nothing was lost: no need to say anything
+      if (!markdown.trim()) return;
+
+      const undo = () => {
+        setMarkdown(markdown);
+        setSettings((prev) => ({ ...prev, fileName: settings.fileName, title: settings.title }));
+      };
+      toast.success(message, { action: { label: "Undo", onClick: undo }, duration: 10_000 });
+    },
+    [markdown, settings.fileName, settings.title],
+  );
+
+  const openDocument = useCallback(
+    (nextMarkdown: string, name: string) => {
+      const title = name.replace(/[-_]/g, " ");
+      const names = { fileName: name, title: title.charAt(0).toUpperCase() + title.slice(1) };
+      replaceDocument(nextMarkdown, names, `Opened ${name}`);
+    },
+    [replaceDocument],
+  );
+
+  const clear = useCallback(
+    () => replaceDocument("", { fileName: DEFAULT_SETTINGS.fileName, title: DEFAULT_SETTINGS.title }, "Editor cleared"),
+    [replaceDocument],
+  );
 
   const metadata = useMemo<PDFMetadata>(
     () => ({
@@ -66,16 +98,16 @@ export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
       metadata,
 
       canExport,
+      isSaved,
 
       setMarkdown,
 
-      setSettings,
       updateSetting,
-      updateSettingBulk,
 
-      reset,
+      openDocument,
+      clear,
     }),
-    [markdown, settings, metadata, canExport, updateSetting, updateSettingBulk, reset]
+    [markdown, settings, metadata, canExport, isSaved, updateSetting, openDocument, clear]
   );
 
   return <MarkdownPDFContext.Provider value={value}>{children}</MarkdownPDFContext.Provider>;

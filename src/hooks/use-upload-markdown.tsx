@@ -5,7 +5,7 @@ import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 const SUPPORTED_FILE = /\.(md|markdown|txt)$/i;
 
 export function useUploadMarkdown() {
-  const { setMarkdown, updateSettingBulk } = useMarkdownPDF();
+  const { openDocument } = useMarkdownPDF();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const triggerFileInput = useCallback(() => {
@@ -24,14 +24,7 @@ export function useUploadMarkdown() {
       const reader = new FileReader();
       reader.onload = (event) => {
         const content = event.target?.result as string;
-        const baseName = file.name.replace(SUPPORTED_FILE, "");
-
-        setMarkdown(content);
-        updateSettingBulk({ fileName: baseName + ".pdf", title: baseName.replace(/[-_]/g, " ") });
-
-        toast.success("File loaded successfully", {
-          description: file.name,
-        });
+        openDocument(content, file.name.replace(SUPPORTED_FILE, ""));
       };
 
       reader.onerror = () => {
@@ -42,7 +35,7 @@ export function useUploadMarkdown() {
 
       reader.readAsText(file);
     },
-    [setMarkdown, updateSettingBulk]
+    [openDocument]
   );
 
   return { triggerFileInput, uploadMarkdown, fileInputRef };

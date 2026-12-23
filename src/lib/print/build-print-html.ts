@@ -9,23 +9,38 @@ import printCss from "./print.css?raw";
 
 const codeLanguage = (code: Element) => code.className.match(/language-(\S+)/)?.[1];
 
+/** Drawings by source, so that typing elsewhere in the document does not redraw them. */
+const diagramCache = new Map<string, string | null>();
+const MAX_CACHED_DIAGRAMS = 50;
+
+async function drawDiagram(source: string): Promise<string | null> {
+  const cached = diagramCache.get(source);
+  if (cached !== undefined) return cached;
+
+  let svg: string | null = null;
+  try {
+    const mermaid = await getMermaid();
+    ({ svg } = await mermaid.render(`mermaid-print-${crypto.randomUUID()}`, source));
+  } catch (error) {
+    console.warn("[mermaid] render failed:", error);
+  }
+
+  if (diagramCache.size >= MAX_CACHED_DIAGRAMS) diagramCache.clear();
+  diagramCache.set(source, svg);
+  return svg;
+}
+
 async function renderDiagrams(doc: Document) {
   const blocks = [...doc.querySelectorAll("pre > code.language-mermaid")];
-  if (blocks.length === 0) return;
-
-  const mermaid = await getMermaid();
   // One at a time: mermaid shares global state between renders
-  for (const [index, code] of blocks.entries()) {
-    try {
-      const { svg } = await mermaid.render(`mermaid-print-${Date.now()}-${index}`, code.textContent ?? "");
-      const figure = doc.createElement("div");
-      figure.className = "mermaid-diagram";
-      figure.innerHTML = svg;
-      code.parentElement?.replaceWith(figure);
-    } catch (error) {
-      // Keep the source visible so the user can fix it
-      console.error("[mermaid] render failed:", error);
-    }
+  for (const code of blocks) {
+    const svg = await drawDiagram(code.textContent ?? "");
+    // The source stays visible when it is invalid, so the user can fix it
+    if (!svg) continue;
+    const figure = doc.createElement("div");
+    figure.className = "mermaid-diagram";
+    figure.innerHTML = svg;
+    code.parentElement?.replaceWith(figure);
   }
 }
 
@@ -56,6 +71,16 @@ function highlightBlocks(doc: Document) {
       }),
     );
   }
+}
+
+/** Web links open in a new tab, footnote links scroll within the page. */
+function prepareLinks(doc: Document) {
+  const base = doc.createElement("base");
+  // Without it, "#note" would resolve against the app's address and load the app in the frame
+  base.href = "about:srcdoc";
+  base.target = "_blank";
+  doc.head.prepend(base);
+  for (const link of doc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) link.target = "_self";
 }
 
 function bindTextPunctuation(doc: Document) {
@@ -100,7 +125,7 @@ function addCover(doc: Document, { title, subject, author, cover }: PDFSettings)
 function fontCss(fontFamily: PDFFontFamily) {
   const { registration, mono } = PDF_FONTS[fontFamily];
   const face = (family: string, src: string, weight: number, style = "normal") =>
-    `@font-face { font-family: "${family}"; src: url("${src}"); font-weight: ${weight}; font-style: ${style}; }`;
+    `@font-face { font-family: "${family}"; src: url("${src}"); font-weight: ${weight}; font-style: ${style}; font-display: swap; }`;
 
   const faces = registration?.fonts.map((font) => face(registration.family, font.src, font.fontWeight, font.fontStyle)) ?? [];
   if (mono?.src) faces.push(face(mono.family, mono.src, 400));
@@ -144,6 +169,7 @@ export async function buildPrintHtml(markdown: string, settings: PDFSettings): P
   const hasMath = await renderMath(doc);
   highlightBlocks(doc);
   bindTextPunctuation(doc);
+  prepareLinks(doc);
   if (settings.cover.enabled) addCover(doc, settings);
 
   doc.documentElement.lang = detectLanguage(markdown);

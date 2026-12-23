@@ -1,6 +1,7 @@
 import { Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { HelpAction } from "@/components/features/actions/help-action";
 import { useThemeContext } from "@/providers/theme-provider";
 
 export function AppHeader() {
@@ -8,7 +9,7 @@ export function AppHeader() {
 
   return (
     <header className="w-full border-b border-border bg-card">
-      <div className="container mx-auto flex h-14 items-center justify-between px-4">
+      <div className="flex h-14 items-center justify-between px-3 lg:px-6">
         <div className="flex items-center gap-2">
           <img src="/logo.svg" alt="MD to PDF" className="h-7 w-7" />
           <span className="font-semibold text-xl tracking-tight">
@@ -16,7 +17,8 @@ export function AppHeader() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          <HelpAction />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

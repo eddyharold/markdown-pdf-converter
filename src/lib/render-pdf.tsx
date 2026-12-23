@@ -4,7 +4,7 @@ import wordHyphenation from "./hyphenation";
 import { loadImageSizes } from "./pdf-images";
 import { detectLanguage } from "./typography";
 
-/** Single entry point for preview (worker) and export (main thread), so both give the same PDF. */
+/** PDF made by react-pdf, for the direct download. */
 export async function renderPDF({ markdown, settings, metadata }: PDFDocumentProps): Promise<Blob> {
   const imageSizes = await loadImageSizes(markdown);
 

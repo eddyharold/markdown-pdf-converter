@@ -1,14 +1,8 @@
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
-import { renderPDF } from "@/lib/render-pdf";
-import { preprocessMermaid } from "@/lib/mermaid-preprocess";
 
-interface UsePDFDownloadOptions {
-  onSuccess?: () => void;
-}
-
-export function useExportPDF({ onSuccess }: UsePDFDownloadOptions = {}) {
+export function useExportPDF() {
   const { markdown, settings, metadata, canExport } = useMarkdownPDF();
 
   const [isExporting, setIsExporting] = useState(false);
@@ -24,6 +18,11 @@ export function useExportPDF({ onSuccess }: UsePDFDownloadOptions = {}) {
     setIsExporting(true);
 
     try {
+      // Loaded on demand: the PDF engine is by far the largest part of the app
+      const [{ renderPDF }, { preprocessMermaid }] = await Promise.all([
+        import("@/lib/render-pdf"),
+        import("@/lib/mermaid-preprocess"),
+      ]);
       const processedMarkdown = await preprocessMermaid(markdown);
       const blob = await renderPDF({ markdown: processedMarkdown, settings, metadata });
 
@@ -35,11 +34,9 @@ export function useExportPDF({ onSuccess }: UsePDFDownloadOptions = {}) {
       link.click();
       URL.revokeObjectURL(url);
 
-      toast.success("PDF downloaded successfully", {
+      toast.success("PDF downloaded", {
         description: fileName,
       });
-
-      onSuccess?.();
     } catch (error) {
       console.error("Error downloading PDF:", error);
       toast.error("Failed to download PDF", {
@@ -48,7 +45,7 @@ export function useExportPDF({ onSuccess }: UsePDFDownloadOptions = {}) {
     } finally {
       setIsExporting(false);
     }
-  }, [markdown, settings, metadata, onSuccess, canExport]);
+  }, [markdown, settings, metadata, canExport]);
 
   return { exportPDF, isExporting };
 }
