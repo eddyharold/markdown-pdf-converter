@@ -3,7 +3,9 @@ import type { Token } from "marked";
 import type { Style } from "@react-pdf/types";
 import PDFRenderer from "@/lib/pdf-renderer";
 import PDFParser from "@/lib/pdf-parser";
+import { withGlyphFallback } from "@/lib/pdf-fonts";
 import { PDF_FONTS, PDF_THEME, SYNTAX_THEME } from "@/constants/pdf";
+import type { ImageSizes } from "@/lib/pdf-images";
 import type { PaginationSettings, PDFFontFamily, PDFSettings, PDFThemeStyle } from "@/types/pdf";
 
 const FONT_OVERRIDE_KEYS = [
@@ -12,29 +14,36 @@ const FONT_OVERRIDE_KEYS = [
   "h2",
   "h3",
   "h4",
+  "h5",
+  "h6",
   "strong",
   "em",
   "tableHeaderRow",
   "tableHeaderCell",
   "tableBodyCell",
 ] as const;
-const MONO_OVERRIDE_KEYS = ["code", "checkbox", "inlineMath", "blockMathText"] as const;
-const CODE_BLOCK_KEYS = ["codeBlock", "codeText"] as const;
+const MONO_OVERRIDE_KEYS = ["code", "inlineMath", "blockMathText"] as const;
+const CODE_BLOCK_KEYS = ["codeBlock", "codeText", "checkbox"] as const;
 
-function applyFontFamily(theme: PDFThemeStyle, fontFamily: PDFFontFamily): PDFThemeStyle {
+function applyFontFamily(theme: PDFThemeStyle, fontFamily: PDFFontFamily, glyphFallback: boolean): PDFThemeStyle {
+  const bodyFamily = withGlyphFallback(fontFamily, glyphFallback);
   const overrides: PDFThemeStyle = {};
   for (const key of FONT_OVERRIDE_KEYS) {
     if (theme[key]) {
-      overrides[key] = { ...(theme[key] as Style), fontFamily };
+      overrides[key] = { ...(theme[key] as Style), fontFamily: bodyFamily };
     }
   }
-  const monoFamily = PDF_FONTS[fontFamily]?.mono?.family || "DejaVuMono";
+  const monoFamily = withGlyphFallback(
+    PDF_FONTS[fontFamily]?.mono?.family || "DejaVuMono",
+    glyphFallback,
+    "DejaVuMono",
+  );
   for (const key of MONO_OVERRIDE_KEYS) {
     if (theme[key]) {
       overrides[key] = { ...(theme[key] as Style), ...(overrides[key] as Style), fontFamily: monoFamily };
     }
   }
-  // Code blocks always use DejaVuMono for full Unicode coverage (box-drawing, arrows, etc.)
+  // Code blocks and checkboxes always use DejaVuMono for full Unicode coverage (box-drawing, arrows, etc.)
   for (const key of CODE_BLOCK_KEYS) {
     if (theme[key]) {
       overrides[key] = { ...(theme[key] as Style), fontFamily: "DejaVuMono" };
@@ -64,9 +73,11 @@ function formatPageNumber(
   }
 }
 
+// Anchored with `top` (A4 is 842pt high): react-pdf does not draw a dynamic
+// <Text> anchored with `bottom` when the page sets a lineHeight.
 const paginationBaseStyle: Style = {
   position: "absolute",
-  bottom: 20,
+  top: 810,
   left: 40,
   right: 40,
   fontSize: 9,
@@ -102,6 +113,9 @@ interface PDFDocumentContentProps {
   settings?: PDFSettings;
   /** Number of pages rendered before the content (e.g. cover). Used by pagination. */
   leadingPagesOffset?: number;
+  /** Add a fallback font for glyphs the selected font lacks. */
+  glyphFallback?: boolean;
+  imageSizes?: ImageSizes;
 }
 
 export const PDFDocumentContent = ({
@@ -109,10 +123,12 @@ export const PDFDocumentContent = ({
   enablePageBreaks = true,
   settings,
   leadingPagesOffset = 0,
+  glyphFallback = false,
+  imageSizes,
 }: PDFDocumentContentProps) => {
   const fontFamily = settings?.fontFamily || "Geist";
-  const styles = applyFontFamily(PDF_THEME, fontFamily);
-  const renderer = new PDFRenderer({ styles, bookmark: settings?.bookmark, syntaxTheme: SYNTAX_THEME });
+  const styles = applyFontFamily(PDF_THEME, fontFamily, glyphFallback);
+  const renderer = new PDFRenderer({ styles, bookmark: settings?.bookmark, syntaxTheme: SYNTAX_THEME, imageSizes });
   const parser = new PDFParser({ renderer });
   const pagination = settings?.pagination;
   const showPagination = pagination?.enabled === true;
@@ -132,7 +148,7 @@ export const PDFDocumentContent = ({
   let currentPageTokens: Token[] = [];
 
   tokens.forEach((token) => {
-    if (token.type === "hr" && token.raw?.trim() === "~~~") {
+    if (token.type === "pageBreak") {
       if (currentPageTokens.length > 0) {
         pages.push(currentPageTokens);
         currentPageTokens = [];
@@ -142,7 +158,7 @@ export const PDFDocumentContent = ({
     }
   });
 
-  if (currentPageTokens.length > 0) {
+  if (currentPageTokens.length > 0 || pages.length === 0) {
     pages.push(currentPageTokens);
   }
 

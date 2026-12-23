@@ -8,8 +8,10 @@ export interface FontRegistration {
 export interface MonoFontRegistration {
   family: string;
   src: string;
+  italicSrc?: string;
 }
 
+// Keep versions pinned: `@latest` URLs can disappear, and one missing font fails the whole export.
 export const PDF_FONTS: Record<
   PDFFontFamily,
   { label: string; registration?: FontRegistration; mono?: MonoFontRegistration }
@@ -27,18 +29,19 @@ export const PDF_FONTS: Record<
     registration: {
       family: "Geist",
       fonts: [
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-sans@latest/latin-400-normal.ttf", fontWeight: 400 },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-sans@5.2.5/latin-400-normal.ttf", fontWeight: 400 },
         {
-          src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-sans@latest/latin-400-normal.ttf",
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/geist@5.3.1/latin-400-italic.ttf",
           fontWeight: 400,
           fontStyle: "italic",
         },
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-sans@latest/latin-700-normal.ttf", fontWeight: 700 },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-sans@5.2.5/latin-700-normal.ttf", fontWeight: 700 },
       ],
     },
     mono: {
       family: "GeistMono",
-      src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-mono@latest/latin-400-normal.ttf",
+      src: "https://cdn.jsdelivr.net/fontsource/fonts/geist-mono@5.3.1/latin-400-normal.ttf",
+      italicSrc: "https://cdn.jsdelivr.net/fontsource/fonts/geist-mono@5.3.1/latin-400-italic.ttf",
     },
   },
   OpenSans: {
@@ -61,13 +64,13 @@ export const PDF_FONTS: Record<
     registration: {
       family: "Roboto",
       fonts: [
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-400-normal.ttf", fontWeight: 400 },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-400-normal.ttf", fontWeight: 400 },
         {
-          src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-400-italic.ttf",
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-400-italic.ttf",
           fontWeight: 400,
           fontStyle: "italic",
         },
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/latin-700-normal.ttf", fontWeight: 700 },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-700-normal.ttf", fontWeight: 700 },
       ],
     },
   },
@@ -76,13 +79,13 @@ export const PDF_FONTS: Record<
     registration: {
       family: "Lora",
       fonts: [
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@latest/latin-400-normal.ttf", fontWeight: 400 },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@5.3.1/latin-400-normal.ttf", fontWeight: 400 },
         {
-          src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@latest/latin-400-italic.ttf",
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@5.3.1/latin-400-italic.ttf",
           fontWeight: 400,
           fontStyle: "italic",
         },
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@latest/latin-700-normal.ttf", fontWeight: 700 },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/lora@5.3.1/latin-700-normal.ttf", fontWeight: 700 },
       ],
     },
   },
@@ -91,13 +94,13 @@ export const PDF_FONTS: Record<
     registration: {
       family: "Merriweather",
       fonts: [
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@latest/latin-400-normal.ttf", fontWeight: 400 },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@5.3.1/latin-400-normal.ttf", fontWeight: 400 },
         {
-          src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@latest/latin-400-italic.ttf",
+          src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@5.3.1/latin-400-italic.ttf",
           fontWeight: 400,
           fontStyle: "italic",
         },
-        { src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@latest/latin-700-normal.ttf", fontWeight: 700 },
+        { src: "https://cdn.jsdelivr.net/fontsource/fonts/merriweather@5.3.1/latin-700-normal.ttf", fontWeight: 700 },
       ],
     },
   },
@@ -155,13 +158,15 @@ export const DEFAULT_SETTINGS: PDFSettings = {
   },
 };
 
+// Any style with a lineHeight must also set its fontSize: react-pdf multiplies the
+// two within the same style and assumes 18pt when fontSize is missing.
 export const PDF_THEME: PDFThemeStyle = {
   page: {
     padding: 40,
     fontSize: 11,
     fontFamily: "Geist",
     backgroundColor: "#ffffff",
-    lineHeight: 1.3,
+    lineHeight: 1.5,
   },
   h1: {
     fontSize: 20,
@@ -219,10 +224,11 @@ export const PDF_THEME: PDFThemeStyle = {
     lineHeight: 1.2,
   },
   paragraph: {
-    marginBottom: 6,
+    fontSize: 11,
+    marginBottom: 8,
     textAlign: "left",
     color: "#1a1a1a",
-    lineHeight: 1.3,
+    lineHeight: 1.5,
   },
   strong: {
     fontFamily: "Geist",
@@ -260,19 +266,20 @@ export const PDF_THEME: PDFThemeStyle = {
   },
   codeText: {
     fontFamily: "GeistMono",
+    fontSize: 9,
     lineHeight: 1.15,
   },
   list: {
     marginBottom: 6,
     marginLeft: 10,
-    lineHeight: 1.3,
   },
   listItem: {
-    marginBottom: 0,
+    marginBottom: 2,
     flexDirection: "row",
   },
   listItemText: {
-    lineHeight: 1.3,
+    fontSize: 11,
+    lineHeight: 1.5,
     color: "#1a1a1a",
   },
   bullet: {
@@ -333,10 +340,6 @@ export const PDF_THEME: PDFThemeStyle = {
     padding: 6,
     fontSize: 11,
     fontFamily: "Geist",
-  },
-  image: {
-    marginVertical: 10,
-    maxWidth: "100%",
   },
   imageCaption: {
     fontSize: 9,

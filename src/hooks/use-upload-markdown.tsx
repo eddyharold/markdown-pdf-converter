@@ -1,17 +1,11 @@
-import type { PDFSettings } from "@/types/pdf";
 import { useCallback, useRef } from "react";
 import { toast } from "sonner";
+import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
-type ReturnALoadedFile = {
-  markdown: string;
-  settings: Partial<PDFSettings>;
-};
+const SUPPORTED_FILE = /\.(md|markdown|txt)$/i;
 
-interface UseUploadMarkdownOptions {
-  onSuccess?: (data: ReturnALoadedFile) => void;
-}
-
-export function useUploadMarkdown({ onSuccess }: UseUploadMarkdownOptions = {}) {
+export function useUploadMarkdown() {
+  const { setMarkdown, updateSettingBulk } = useMarkdownPDF();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const triggerFileInput = useCallback(() => {
@@ -20,15 +14,20 @@ export function useUploadMarkdown({ onSuccess }: UseUploadMarkdownOptions = {}) 
 
   const uploadMarkdown = useCallback(
     (file: File) => {
+      if (!SUPPORTED_FILE.test(file.name)) {
+        toast.error("Unsupported file type", {
+          description: "Please use a .md, .markdown or .txt file.",
+        });
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (event) => {
         const content = event.target?.result as string;
-        const baseName = file.name.replace(/\.md$|\.markdown$|\.txt$/i, "");
+        const baseName = file.name.replace(SUPPORTED_FILE, "");
 
-        onSuccess?.({
-          markdown: content,
-          settings: { fileName: baseName + ".pdf", title: baseName.replace(/[-_]/g, " ") },
-        });
+        setMarkdown(content);
+        updateSettingBulk({ fileName: baseName + ".pdf", title: baseName.replace(/[-_]/g, " ") });
 
         toast.success("File loaded successfully", {
           description: file.name,
@@ -43,7 +42,7 @@ export function useUploadMarkdown({ onSuccess }: UseUploadMarkdownOptions = {}) 
 
       reader.readAsText(file);
     },
-    [onSuccess]
+    [setMarkdown, updateSettingBulk]
   );
 
   return { triggerFileInput, uploadMarkdown, fileInputRef };

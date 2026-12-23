@@ -12,6 +12,14 @@ export interface BlockMathToken {
   text: string;
 }
 
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * Same rule as Pandoc, so prices are not read as math: no space just inside
+ * the delimiters, and no digit right after the closing one ("$5 and $10").
+ */
+const INLINE_MATH_RE = /^\$(?![\s$])((?:\\.|[^\\\n$])*?(?:\\.|[^\\\s$]))\$(?![\d$])/;
+
 const inlineMath: TokenizerAndRendererExtension = {
   name: "inlineMath",
   level: "inline",
@@ -19,7 +27,7 @@ const inlineMath: TokenizerAndRendererExtension = {
     return src.indexOf("$");
   },
   tokenizer(src: string) {
-    const match = src.match(/^\$(?!\$)((?:\\.|[^\\\n$])+?)\$/);
+    const match = src.match(INLINE_MATH_RE);
     if (match) {
       return {
         type: "inlineMath",
@@ -28,8 +36,8 @@ const inlineMath: TokenizerAndRendererExtension = {
       };
     }
   },
-  renderer() {
-    return "";
+  renderer(token) {
+    return `<code>${escapeHtml(token.text)}</code>`;
   },
 };
 
@@ -49,8 +57,8 @@ const blockMath: TokenizerAndRendererExtension = {
       };
     }
   },
-  renderer() {
-    return "";
+  renderer(token) {
+    return `<pre><code>${escapeHtml(token.text)}</code></pre>\n`;
   },
 };
 

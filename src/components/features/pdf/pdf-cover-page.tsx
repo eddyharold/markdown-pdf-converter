@@ -13,7 +13,7 @@ export interface CoverData {
 
 interface PDFCoverPageProps {
   cover: CoverData;
-  fontFamily: string;
+  fontFamily: string | string[];
 }
 
 const baseStyles: Record<string, Style> = {

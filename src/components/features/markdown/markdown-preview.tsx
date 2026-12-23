@@ -1,8 +1,17 @@
 import { Eye } from "lucide-react";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
+import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
+
+// Markdown may contain raw HTML from an untrusted file. DOMPurify removes scripts;
+// styles and forms are dropped too, as they could restyle or imitate the app.
+const renderPreview = (markdown: string) =>
+  DOMPurify.sanitize(marked(markdown) as string, {
+    FORBID_TAGS: ["style", "form"],
+    FORBID_ATTR: ["style"],
+  });
 
 type MarkdownPreviewProps = {
   className?: string;
@@ -11,7 +20,7 @@ type MarkdownPreviewProps = {
 export function MarkdownPreview({ className }: MarkdownPreviewProps) {
   const { markdown } = useMarkdownPDF();
 
-  const preview = useMemo(() => marked(markdown) as string, [markdown]);
+  const preview = useMemo(() => renderPreview(markdown), [markdown]);
 
   return (
     <div className={cn("h-full bg-muted/30 px-6 py-4 overflow-auto", className)}>

@@ -1,8 +1,7 @@
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
-import { pdf } from "@react-pdf/renderer";
-import { PDFDocument } from "@/components/features/pdf/pdf-document.tsx";
+import { renderPDF } from "@/lib/render-pdf";
 import { preprocessMermaid } from "@/lib/mermaid-preprocess";
 
 interface UsePDFDownloadOptions {
@@ -26,9 +25,7 @@ export function useExportPDF({ onSuccess }: UsePDFDownloadOptions = {}) {
 
     try {
       const processedMarkdown = await preprocessMermaid(markdown);
-      const blob = await pdf(
-        <PDFDocument markdown={processedMarkdown} settings={settings} metadata={metadata} />,
-      ).toBlob();
+      const blob = await renderPDF({ markdown: processedMarkdown, settings, metadata });
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

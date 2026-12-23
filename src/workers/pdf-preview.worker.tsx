@@ -1,16 +1,14 @@
 import "./worker-polyfills";
 
 import * as Comlink from "comlink";
-import { pdf } from "@react-pdf/renderer";
-import { PDFDocument, type PDFDocumentProps } from "@/components/features/pdf/pdf-document";
+import { renderPDF } from "@/lib/render-pdf";
+import type { PDFDocumentProps } from "@/components/features/pdf/pdf-document";
 
 const pdfPreviewWorker = {
   async renderToUrl({ markdown, settings, metadata }: PDFDocumentProps): Promise<string> {
     console.log("Rendering PDF preview...");
 
-    const document = <PDFDocument markdown={markdown} settings={settings} metadata={metadata} />;
-
-    const blob = await pdf(document).toBlob();
+    const blob = await renderPDF({ markdown, settings, metadata });
     return URL.createObjectURL(blob);
   },
 };

@@ -1,34 +1,32 @@
 import { Document, Font } from "@react-pdf/renderer";
 import type { Token } from "marked";
-import wordHyphenation from "@/lib/hyphenation";
+import { bindPunctuation } from "@/lib/typography";
 import { parseMarkdown } from "@/lib/utils";
 import { PDFDocumentContent } from "./pdf-document-content";
 import { PDFCoverPage, type CoverData } from "./pdf-cover-page";
 import { PDF_FONTS } from "@/constants/pdf";
+import { GLYPH_FALLBACK_FONT, needsGlyphFallback, withGlyphFallback } from "@/lib/pdf-fonts";
+import type { ImageSizes } from "@/lib/pdf-images";
 import type { PDFSettings, PDFMetadata } from "@/types/pdf";
-
-Font.registerHyphenationCallback(wordHyphenation());
 
 Font.registerEmojiSource({
   format: "png",
   url: "https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/",
 });
 
+const DEJAVU_URL = "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf";
+
+// react-pdf throws when a family has no source for the requested style, so
+// every family needs an italic one.
 Font.register({
   family: "DejaVuMono",
-  src: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSansMono.ttf",
+  fonts: [{ src: `${DEJAVU_URL}/DejaVuSansMono.ttf` }, { src: `${DEJAVU_URL}/DejaVuSansMono-Oblique.ttf`, fontStyle: "italic" }],
 });
 
-// Glyph fallback: covers arrows (→ ↔ ►), math symbols (≥ ≤ ±),
-// ligatures (fi fl), box-drawing (┌ ─ └), and extended Latin.
-// Without this, missing glyphs render as blanks or apostrophes.
+// Used as a glyph fallback, see `withGlyphFallback`.
 Font.register({
-  family: "DejaVuSansFallback",
-  src: "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans.ttf",
-  fontStyle: "normal",
-  fontWeight: "normal",
-  // @ts-expect-error — `fallback` is supported at runtime but missing from types
-  fallback: true,
+  family: GLYPH_FALLBACK_FONT,
+  fonts: [{ src: `${DEJAVU_URL}/DejaVuSans.ttf` }, { src: `${DEJAVU_URL}/DejaVuSans.ttf`, fontStyle: "italic" }],
 });
 
 for (const font of Object.values(PDF_FONTS)) {
@@ -36,7 +34,10 @@ for (const font of Object.values(PDF_FONTS)) {
     Font.register(font.registration);
   }
   if (font.mono?.src) {
-    Font.register({ family: font.mono.family, src: font.mono.src });
+    Font.register({
+      family: font.mono.family,
+      fonts: [{ src: font.mono.src }, { src: font.mono.italicSrc ?? font.mono.src, fontStyle: "italic" }],
+    });
   }
 }
 
@@ -44,13 +45,15 @@ export interface PDFDocumentProps {
   markdown: string;
   settings: PDFSettings;
   metadata: PDFMetadata;
+  /** Images missing from this map are shown as unavailable. */
+  imageSizes?: ImageSizes;
 }
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export const PDFDocument = ({ markdown, settings, metadata }: PDFDocumentProps) => {
+export const PDFDocument = ({ markdown, settings, metadata, imageSizes }: PDFDocumentProps) => {
   const coverConfig = settings.cover;
   const coverDate = coverConfig.showDate
     ? (coverConfig.customDate || todayIso())
@@ -59,8 +62,8 @@ export const PDFDocument = ({ markdown, settings, metadata }: PDFDocumentProps) 
 
   const coverData: CoverData | null = coverConfig.enabled
     ? {
-        title: settings.title,
-        subtitle: settings.subject || undefined,
+        title: bindPunctuation(settings.title),
+        subtitle: settings.subject ? bindPunctuation(settings.subject) : undefined,
         author: coverAuthor,
         date: coverDate,
         accent: coverConfig.accentColor,
@@ -69,8 +72,9 @@ export const PDFDocument = ({ markdown, settings, metadata }: PDFDocumentProps) 
     : null;
 
   const tokens = parseMarkdown(markdown);
-  const hasPageBreaks = tokens.some((token: Token) => token.type === "hr" && token.raw?.trim() === "~~~");
+  const hasPageBreaks = tokens.some((token: Token) => token.type === "pageBreak");
   const leadingPagesOffset = coverData ? 1 : 0;
+  const coverText = coverData ? [coverData.title, coverData.subtitle, coverData.author, coverData.date].join(" ") : "";
 
   return (
     <Document
@@ -83,12 +87,14 @@ export const PDFDocument = ({ markdown, settings, metadata }: PDFDocumentProps) 
       modificationDate={new Date()}
       pageLayout="oneColumn"
     >
-      {coverData && <PDFCoverPage cover={coverData} fontFamily={settings.fontFamily} />}
+      {coverData && <PDFCoverPage cover={coverData} fontFamily={withGlyphFallback(settings.fontFamily, needsGlyphFallback(coverText))} />}
       <PDFDocumentContent
         tokens={tokens}
         enablePageBreaks={hasPageBreaks}
         settings={settings}
         leadingPagesOffset={leadingPagesOffset}
+        glyphFallback={needsGlyphFallback(markdown)}
+        imageSizes={imageSizes}
       />
     </Document>
   );

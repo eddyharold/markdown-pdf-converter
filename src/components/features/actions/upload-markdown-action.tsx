@@ -1,23 +1,15 @@
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 import { useEffect } from "react";
 import { useUploadMarkdown } from "@/hooks/use-upload-markdown";
 import { Kbd } from "@/components/ui/kbd";
 
 export function UploadMarkdownAction() {
-  const { setMarkdown, updateSettingBulk } = useMarkdownPDF();
-
   const {
     triggerFileInput: triggerFileInputUpload,
     uploadMarkdown,
     fileInputRef,
-  } = useUploadMarkdown({
-    onSuccess: ({ markdown, settings }) => {
-      setMarkdown(markdown);
-      updateSettingBulk(settings);
-    },
-  });
+  } = useUploadMarkdown();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

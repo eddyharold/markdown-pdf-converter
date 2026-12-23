@@ -1,12 +1,16 @@
 import { clsx, type ClassValue } from "clsx";
-import { marked, type Token } from "marked";
+import { Marked, marked, type Token } from "marked";
 import { twMerge } from "tailwind-merge";
 import markedFootnote from "marked-footnote";
 import markedAlert from "marked-alert";
 import { markedMath } from "./marked-math";
+import { markedPageBreak } from "./marked-page-break";
 import { markedSmartypants } from "./marked-smartypants";
 
-marked.use({ breaks: true, gfm: true, silent: true }, markedMath(), markedSmartypants(), markedFootnote(), markedAlert());
+const MARKED_OPTIONS = { breaks: true, gfm: true, silent: true };
+
+// Live HTML preview
+marked.use(MARKED_OPTIONS, markedMath(), markedPageBreak(), markedSmartypants(), markedFootnote(), markedAlert());
 
 const htmlUnescapes: Record<string, string> = {
   "&amp;": "&",
@@ -78,8 +82,22 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const parseMarkdown = (markdown: string): Token[] => {
-  return marked.lexer(markdown);
+/**
+ * Tokenize markdown for the PDF.
+ *
+ * Uses a fresh instance per call: marked-footnote keeps state between parses,
+ * so sharing one would break the next parse (and the live preview). Footnotes
+ * and alerts are only finalized by walkTokens, which `lexer()` does not run.
+ */
+export const parseMarkdown = (markdown: string, onToken?: (token: Token) => void): Token[] => {
+  const instance = new Marked(MARKED_OPTIONS, markedMath(), markedPageBreak(), markedFootnote(), markedAlert());
+  const tokens = instance.lexer(markdown);
+
+  const { walkTokens } = instance.defaults;
+  if (walkTokens) instance.walkTokens(tokens, walkTokens);
+  if (onToken) instance.walkTokens(tokens, onToken);
+
+  return tokens;
 };
 
 export const unescape = (str = "") => {

@@ -3,7 +3,9 @@ import { Table, TH, TR, TD } from "@ag-media/react-pdf-table";
 import type { Style } from "@react-pdf/types";
 import type { ReactNode } from "react";
 
+import { bindPunctuation } from "./typography";
 import { joinBase } from "./utils";
+import type { ImageSizes } from "./pdf-images";
 import { highlightCode, type HighlightedToken } from "./syntax-highlighter";
 import type { BookmarkSettings, SyntaxTheme } from "@/types/pdf";
 
@@ -18,6 +20,14 @@ export interface TableFlags {
   align?: "center" | "left" | "right" | null;
 }
 
+export interface BlockImage {
+  src: string;
+  alt: string;
+  link?: string;
+  /** Image pixels per CSS pixel. */
+  density: number;
+}
+
 export type StyleSheet = Record<string, Style | Style[]>;
 
 export interface PDFRendererOptions {
@@ -25,6 +35,7 @@ export interface PDFRendererOptions {
   styles?: StyleSheet;
   bookmark?: BookmarkSettings;
   syntaxTheme?: SyntaxTheme;
+  imageSizes?: ImageSizes;
 }
 
 // ============================================================================
@@ -47,6 +58,15 @@ const NBSP = String.fromCharCode(0x00a0);
 // Approximate monospace char width as a fraction of fontSize.
 // Geist Mono (and most monospace fonts) sit around 0.6 of the font size.
 const MONO_CHAR_WIDTH_RATIO = 0.6;
+
+// Value from which react-pdf never picks a hyphenation point.
+const NO_HYPHENATION = 10000;
+
+// CSS pixels are 1/96 inch, PDF points 1/72.
+const PX_TO_PT = 0.75;
+
+// Leaves room for the caption on a full A4 page.
+const MAX_IMAGE_HEIGHT = 700;
 
 function getCodeFontSize(textStyle: Style | Style[] | undefined): number {
   const fallback = 9;
@@ -122,12 +142,14 @@ class PDFRenderer {
   private styles: StyleSheet;
   private bookmark: BookmarkSettings;
   private syntaxTheme: SyntaxTheme | undefined;
+  private imageSizes: ImageSizes;
 
   constructor(options: PDFRendererOptions = {}) {
     this.baseURL = options.baseURL;
     this.styles = options.styles || {};
     this.bookmark = options.bookmark || { enabled: false, levels: [] };
     this.syntaxTheme = options.syntaxTheme;
+    this.imageSizes = options.imageSizes || {};
   }
 
   // ==========================================================================
@@ -161,6 +183,27 @@ class PDFRenderer {
     return "";
   }
 
+  /** Text of each separately styled run, in order. */
+  private collectRuns(children: ReactNode): string[] {
+    if (Array.isArray(children)) return children.flatMap((child) => this.collectRuns(child));
+    if (typeof children === "object" && children !== null && "props" in children) {
+      return this.collectRuns((children as { props: { children?: ReactNode } }).props.children);
+    }
+    return typeof children === "string" && children ? [children] : [];
+  }
+
+  /**
+   * react-pdf may break a line wherever the style changes, even without a space,
+   * and adds a hyphen: "« -|bold »", "bold-|.". When styled text touches its
+   * neighbour, turn hyphenation off for that block, which rules out those breaks.
+   */
+  private lineBreakProps(children: ReactNode): Record<string, unknown> {
+    const runs = this.collectRuns(children);
+    const touching = runs.some((run, i) => i > 0 && !/[ \n]$/.test(runs[i - 1]) && !/^[ \n]/.test(run));
+    // Supported at runtime but missing from the TypeScript types
+    return touching ? { hyphenationPenalty: NO_HYPHENATION } : {};
+  }
+
   private shouldAddBookmark(level: HeadingLevels): boolean {
     return this.bookmark.enabled && this.bookmark.levels.includes(level);
   }
@@ -178,7 +221,7 @@ class PDFRenderer {
     const shouldBookmark = this.shouldAddBookmark(level);
 
     const heading = (
-      <Text key={this.getKey()} style={headingStyle} minPresenceAhead={40}>
+      <Text key={this.getKey()} style={headingStyle} minPresenceAhead={40} {...this.lineBreakProps(headingChildren)}>
         {headingChildren}
       </Text>
     );
@@ -201,7 +244,7 @@ class PDFRenderer {
 
   paragraph(children: ReactNode): ReactNode {
     return (
-      <Text key={this.getKey()} style={this.getStyle("paragraph")}>
+      <Text key={this.getKey()} style={this.getStyle("paragraph")} {...this.lineBreakProps(children)}>
         {children}
       </Text>
     );
@@ -260,7 +303,7 @@ class PDFRenderer {
         {children.map((child, index) => {
           const bullet = ordered ? `${(start || 1) + index}.` : "•";
           return (
-            <View key={`list-item-${index}`} style={this.getStyle("listItem")} wrap={false} minPresenceAhead={20}>
+            <View key={`list-item-${index}`} style={this.getStyle("listItem")} minPresenceAhead={20}>
               <Text style={this.getStyle("bullet")}>{bullet}</Text>
               <View style={{ flex: 1 }}>{child}</View>
             </View>
@@ -270,19 +313,27 @@ class PDFRenderer {
     );
   }
 
-  listItem(inlineContent: ReactNode[], blockContent: ReactNode[] = []): ReactNode {
+  listItem(content: ReactNode[]): ReactNode {
+    return <View key={this.getKey()}>{content}</View>;
+  }
+
+  listItemText(children: ReactNode[], spaced: boolean): ReactNode {
+    const style = this.getStyle("listItemText") || {};
     return (
-      <View key={this.getKey()}>
-        {inlineContent.length > 0 && <Text style={this.getStyle("listItemText")}>{inlineContent}</Text>}
-        {blockContent}
-      </View>
+      <Text
+        key={this.getKey()}
+        style={spaced ? [style, { marginTop: 6 }].flat() : style}
+        {...this.lineBreakProps(children)}
+      >
+        {children}
+      </Text>
     );
   }
 
   checkbox(checked: boolean): ReactNode {
     return (
       <Text key={this.getKey()} style={this.getStyle("checkbox")}>
-        {checked ? "" : ""}{" "}
+        {checked ? "\u2611" : "\u2610"}{" "}
       </Text>
     );
   }
@@ -320,8 +371,16 @@ class PDFRenderer {
 
     return (
       <TD key={this.getKey()} style={style}>
-        <Text>{children}</Text>
+        {children}
       </TD>
+    );
+  }
+
+  cellText(children: ReactNode): ReactNode {
+    return (
+      <Text key={this.getKey()} {...this.lineBreakProps(children)}>
+        {children}
+      </Text>
     );
   }
 
@@ -344,7 +403,7 @@ class PDFRenderer {
 
     return (
       <TD key={this.getKey()} style={style}>
-        <Text>{children}</Text>
+        {children}
       </TD>
     );
   }
@@ -404,28 +463,50 @@ class PDFRenderer {
     );
   }
 
+  /** Image within a line of text: react-pdf scales it to the line height. */
   image(src: string, alt: string): ReactNode {
     const url = joinBase(src, this.baseURL);
+    if (!this.imageSizes[url]) return this.missingImage(src, alt);
 
-    if (
-      !url.startsWith("http://") &&
-      !url.startsWith("https://") &&
-      !url.startsWith("data:")
-    ) {
-      return null;
-    }
+    return <Image key={this.getKey()} src={url} />;
+  }
 
+  /** One or more images on their own line, at natural size but never larger than the page. */
+  blockImages(images: BlockImage[]): ReactNode {
     return (
-      <View key={this.getKey()} wrap={false} minPresenceAhead={30}>
-        <Image src={url} style={this.getStyle("image")} />
-        {alt && (
-          <Text
-            style={this.getStyle("imageCaption") || { fontSize: 9, color: "#666", marginTop: 4, textAlign: "center" }}
-          >
-            {alt}
-          </Text>
-        )}
+      <View
+        key={this.getKey()}
+        style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: 6, marginVertical: 8 }}
+        minPresenceAhead={30}
+      >
+        {images.map(({ src, alt, link, density }) => {
+          const url = joinBase(src, this.baseURL);
+          const size = this.imageSizes[url];
+          if (!size) return this.missingImage(src, alt);
+
+          const naturalWidth = (size.width * PX_TO_PT) / density;
+          const width = Math.min(naturalWidth, (MAX_IMAGE_HEIGHT * size.width) / size.height);
+          const image = <Image src={url} style={{ width: "100%" }} />;
+
+          return (
+            <View key={this.getKey()} style={{ width, maxWidth: "100%" }} wrap={false}>
+              {link ? <Link src={joinBase(link, this.baseURL)}>{image}</Link> : image}
+              {alt && images.length === 1 && <Text style={this.getStyle("imageCaption")}>{alt}</Text>}
+            </View>
+          );
+        })}
       </View>
+    );
+  }
+
+  /** Local file, failed download or unsupported format: say so instead of leaving a gap. */
+  private missingImage(src: string, alt: string): ReactNode {
+    const source = src.startsWith("data:") ? "" : src;
+    const label = alt && source ? `${alt} (${source})` : alt || source;
+    return (
+      <Text key={this.getKey()} style={{ color: "#6b7280" }}>
+        [Image not available{label && `: ${label}`}]
+      </Text>
     );
   }
 
@@ -491,7 +572,7 @@ class PDFRenderer {
 
   footnoteItem(id: string, children: ReactNode): ReactNode {
     return (
-      <View key={this.getKey()} style={{ flexDirection: "row", marginBottom: 4 }} wrap={false}>
+      <View key={this.getKey()} style={{ flexDirection: "row", marginBottom: 4 }}>
         <Text style={{ fontSize: 8, color: "#3b82f6", width: 20 }}>[{id}]</Text>
         <View style={{ flex: 1 }}>{children}</View>
       </View>
@@ -523,7 +604,7 @@ class PDFRenderer {
   // ==========================================================================
 
   text(text: string): ReactNode {
-    return text;
+    return bindPunctuation(text);
   }
 
   html(html: string): ReactNode {

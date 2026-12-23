@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import type { Token, Tokens } from "marked";
 
-import PDFRenderer, { type HeadingLevels } from "./pdf-renderer";
+import PDFRenderer, { type BlockImage, type HeadingLevels } from "./pdf-renderer";
+import { DOUBLE_DENSITY_TITLE } from "./pdf-images";
 import { unescape } from "./utils";
 
 interface PDFParserOptions {
@@ -12,6 +13,53 @@ interface Section {
   headingToken: Tokens.Heading | null;
   content: Token[];
   children: Section[];
+}
+
+type InlineLine = { type: "text"; tokens: Token[] } | { type: "images"; images: BlockImage[] };
+
+const isBlank = (token: Token) => token.type === "text" && token.raw.trim() === "";
+
+/** Returns the image for `![alt](src)` or `[![alt](src)](link)`, otherwise null. */
+function asImage(token: Token): BlockImage | null {
+  if (token.type === "image") {
+    return { src: token.href, alt: token.text, density: token.title === DOUBLE_DENSITY_TITLE ? 2 : 1 };
+  }
+  if (token.type === "link" && token.tokens?.length === 1) {
+    const image = asImage(token.tokens[0]);
+    return image && { ...image, link: token.href };
+  }
+  return null;
+}
+
+/**
+ * Separates lines made only of images from lines of text. An image inside a
+ * <Text> is shrunk to the line height, so standalone ones need their own block.
+ */
+function splitImageLines(tokens: Token[] = []): InlineLine[] {
+  const lines: Token[][] = [[]];
+  for (const token of tokens) {
+    if (token.type === "br") lines.push([]);
+    else lines[lines.length - 1].push(token);
+  }
+
+  const result: InlineLine[] = [];
+  for (const line of lines) {
+    const content = line.filter((token) => !isBlank(token));
+    const images = content.map(asImage).filter((image) => image !== null);
+
+    if (images.length > 0 && images.length === content.length) {
+      result.push({ type: "images", images });
+      continue;
+    }
+
+    const previous = result[result.length - 1];
+    if (previous?.type === "text") {
+      previous.tokens.push({ type: "br", raw: "\n" }, ...line);
+    } else {
+      result.push({ type: "text", tokens: [...line] });
+    }
+  }
+  return result;
 }
 
 class PDFParser {
@@ -52,7 +100,10 @@ class PDFParser {
       }
     }
 
-    return root.children.length > 0 ? root.children : [{ headingToken: null, content: tokens, children: [] }];
+    // Content before the first heading has no section of its own.
+    return root.content.length > 0
+      ? [{ headingToken: null, content: root.content, children: [] }, ...root.children]
+      : root.children;
   }
 
   /**
@@ -92,7 +143,11 @@ class PDFParser {
 
         case "paragraph": {
           const paragraphToken = token as Tokens.Paragraph;
-          return this.renderer.paragraph(this.parseInline(paragraphToken.tokens));
+          return splitImageLines(paragraphToken.tokens).map((line) =>
+            line.type === "images"
+              ? this.renderer.blockImages(line.images)
+              : this.renderer.paragraph(this.parseInline(line.tokens))
+          );
         }
 
         case "text": {
@@ -113,32 +168,36 @@ class PDFParser {
           const listToken = token as Tokens.List;
 
           const children = listToken.items.map((item) => {
-            const inlineContent: ReactNode[] = [];
-            const blockContent: ReactNode[] = [];
+            const content: ReactNode[] = [];
+            let pendingCheckbox = item.task ? this.renderer.checkbox(item.checked ?? false) : null;
 
-            if (item.task) {
-              inlineContent.push(this.renderer.checkbox(item.checked ?? false));
-            }
+            const pushText = (inline: ReactNode[]) => {
+              content.push(this.renderer.listItemText([pendingCheckbox, ...inline], content.length > 0));
+              pendingCheckbox = null;
+            };
+
+            const pushLines = (tokens: Token[]) => {
+              for (const line of splitImageLines(tokens)) {
+                if (line.type === "images") content.push(this.renderer.blockImages(line.images));
+                else pushText(this.parseInline(line.tokens));
+              }
+            };
 
             for (const itemToken of item.tokens) {
-              if (itemToken.type === "list" || itemToken.type === "code" || itemToken.type === "table" || itemToken.type === "blockquote") {
-                blockContent.push(...this.parseTokens([itemToken]));
+              if (itemToken.type === "checkbox") {
+                continue; // drawn from item.task above
               } else if (itemToken.type === "paragraph") {
-                const paragraphToken = itemToken as Tokens.Paragraph;
-                inlineContent.push(...this.parseInline(paragraphToken.tokens));
+                pushLines((itemToken as Tokens.Paragraph).tokens);
               } else if (itemToken.type === "text") {
-                const textToken = itemToken as Tokens.Text;
-                if (textToken.tokens) {
-                  inlineContent.push(...this.parseInline(textToken.tokens));
-                } else {
-                  inlineContent.push(this.renderer.text(unescape(textToken.text)));
-                }
+                pushLines((itemToken as Tokens.Text).tokens ?? [itemToken]);
               } else {
-                inlineContent.push(...this.parseInline([itemToken]));
+                content.push(...this.parse([itemToken]));
               }
             }
 
-            return this.renderer.listItem(inlineContent, blockContent);
+            if (pendingCheckbox) pushText([]);
+
+            return this.renderer.listItem(content);
           });
 
           return this.renderer.list(children, listToken.ordered, listToken.ordered ? listToken.start : undefined);
@@ -158,7 +217,7 @@ class PDFParser {
           const tableToken = token as Tokens.Table;
 
           const headerCells = tableToken.header.map((cell, index) =>
-            this.renderer.tableHeaderCell(this.parseInline(cell.tokens), {
+            this.renderer.tableHeaderCell(this.parseCell(cell.tokens), {
               header: true,
               align: tableToken.align[index],
             })
@@ -167,7 +226,7 @@ class PDFParser {
 
           const bodyChildren = tableToken.rows.map((row) => {
             const rowChildren = row.map((cell, index) =>
-              this.renderer.tableBodyCell(this.parseInline(cell.tokens), {
+              this.renderer.tableBodyCell(this.parseCell(cell.tokens), {
                 header: false,
                 align: tableToken.align[index],
               })
@@ -190,7 +249,7 @@ class PDFParser {
 
         case "alert": {
           const alertToken = token as Token & { meta: { variant: string; title: string }; tokens: Token[] };
-          const children = this.parseTokens(alertToken.tokens);
+          const children = this.parse(alertToken.tokens);
           return this.renderer.alert(alertToken.meta.variant, alertToken.meta.title, children);
         }
 
@@ -198,7 +257,7 @@ class PDFParser {
           const footnotesToken = token as Token & { items: Array<{ label: string; refs: Array<{ id: string }>; content: Token[] }> };
           if (!footnotesToken.items?.length) return [];
           const items = footnotesToken.items.map((item) => {
-            const content = this.parseTokens(item.content);
+            const content = this.parse(item.content);
             const id = item.refs[0]?.id || item.label;
             return this.renderer.footnoteItem(id, content);
           });
@@ -214,6 +273,14 @@ class PDFParser {
         }
       }
     });
+  }
+
+  private parseCell(tokens: Token[]): ReactNode {
+    const lines = splitImageLines(tokens);
+    if (lines.length === 1 && lines[0].type === "images") {
+      return this.renderer.blockImages(lines[0].images);
+    }
+    return this.renderer.cellText(this.parseInline(tokens));
   }
 
   parseInline(tokens: Token[] = []): ReactNode[] {

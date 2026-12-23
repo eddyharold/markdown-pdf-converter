@@ -1,8 +1,13 @@
 import hyphen, { type HyphenationFunctionSync } from "hyphen";
-import pattern from "hyphen/patterns/en-us.js";
+import englishPatterns from "hyphen/patterns/en-us.js";
+import frenchPatterns from "hyphen/patterns/fr.js";
+import type { DocumentLanguage } from "./typography";
 
 const SOFT_HYPHEN = "\u00ad";
-const hyphenator = hyphen(pattern) as HyphenationFunctionSync;
+const hyphenators: Record<DocumentLanguage, HyphenationFunctionSync> = {
+  en: hyphen(englishPatterns) as HyphenationFunctionSync,
+  fr: hyphen(frenchPatterns) as HyphenationFunctionSync,
+};
 
 const splitHyphen = (word: string) => {
   return word.split(SOFT_HYPHEN);
@@ -10,8 +15,8 @@ const splitHyphen = (word: string) => {
 
 const cache: Record<string, string[]> = {};
 
-const getParts = (word: string) => {
-  const base = word.includes(SOFT_HYPHEN) ? word : hyphenator(word);
+const getParts = (word: string, language: DocumentLanguage) => {
+  const base = word.includes(SOFT_HYPHEN) ? word : hyphenators[language](word);
   return splitHyphen(base);
 };
 
@@ -32,15 +37,15 @@ const looksLikeCode = (word: string): boolean => {
   return false;
 };
 
-const wordHyphenation = () => {
+const wordHyphenation = (language: DocumentLanguage) => {
   return (word: string | null) => {
     if (word === null || word === undefined) return [];
     if (looksLikeCode(word)) return [word];
 
-    const cacheKey = `_${word}`;
+    const cacheKey = `${language}_${word}`;
     if (cache[cacheKey]) return cache[cacheKey];
 
-    cache[cacheKey] = getParts(word);
+    cache[cacheKey] = getParts(word, language);
 
     return cache[cacheKey];
   };

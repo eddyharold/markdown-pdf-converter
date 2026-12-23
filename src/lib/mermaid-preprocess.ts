@@ -9,6 +9,8 @@
  * Mermaid is dynamically imported to keep it out of the initial bundle.
  */
 
+import { DOUBLE_DENSITY_TITLE } from "./pdf-images";
+
 const MERMAID_BLOCK_RE = /^```mermaid[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gm;
 
 let mermaidInitialized = false;
@@ -19,7 +21,8 @@ async function getMermaid() {
   if (!mermaidInitialized) {
     mermaid.initialize({
       startOnLoad: false,
-      securityLevel: "loose",
+      // Diagrams may come from an untrusted file: never allow scripts in labels.
+      securityLevel: "strict",
       theme: "default",
       fontSize: 14,
     });
@@ -189,7 +192,7 @@ export async function preprocessMermaid(markdown: string): Promise<string> {
       const id = `mermaid-pdf-${Date.now()}-${idx}`;
       try {
         const dataUrl = await mermaidBlockToImage(code, id);
-        return { replacement: `![mermaid diagram](${dataUrl})` };
+        return { replacement: `![mermaid diagram](${dataUrl} "${DOUBLE_DENSITY_TITLE}")` };
       } catch (err) {
         console.error("[mermaid] render failed:", err);
         return { replacement: m[0] };

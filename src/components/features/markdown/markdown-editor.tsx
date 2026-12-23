@@ -35,9 +35,7 @@ export function MarkdownEditor({ className }: MarkdownEditorProps) {
       setIsDragging(false);
 
       const file = e.dataTransfer.files[0];
-      if (file && (file.name.endsWith(".md") || file.name.endsWith(".markdown") || file.name.endsWith(".txt"))) {
-        uploadMarkdown(file);
-      }
+      if (file) uploadMarkdown(file);
     },
     [uploadMarkdown],
   );
@@ -63,7 +61,7 @@ export function MarkdownEditor({ className }: MarkdownEditorProps) {
       />
 
       {isDragging && (
-        <div className="absolute inset-0 flex items-center justify-center bg-primary/10 border-2 border-dashed border-primary rounded-lg">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-primary/10 border-2 border-dashed border-primary rounded-lg">
           <div className="text-center">
             <Upload className="h-12 w-12 mx-auto mb-2 text-primary" />
             <p className="text-primary font-medium">Drop your markdown file here</p>
