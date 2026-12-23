@@ -1,4 +1,4 @@
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { HelpAction } from "@/components/features/actions/help-action";
@@ -13,8 +13,10 @@ export function AppHeader() {
       <div className="flex h-14 items-center justify-between px-3 lg:px-6">
         <div className="flex items-center gap-2">
           <img src="/logo.svg" alt="MD to PDF" className="h-7 w-7" />
-          <span className="font-semibold text-xl tracking-tight">
-            MD<span className="text-muted-foreground mx-1">→</span>PDF
+          <span className="flex gap-1 items-center font-semibold text-xl tracking-tight">
+            MD
+            <ArrowRight className="size-3.5 text-muted-foreground" />
+            PDF
           </span>
         </div>
 
