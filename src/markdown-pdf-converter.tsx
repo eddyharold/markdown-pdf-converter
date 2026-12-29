@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { AppHeader } from "@/components/layout/app-header";
 import { ClearEditorAction } from "@/components/features/actions/clear-editor-action";
-import { PDFExportAction } from "@/components/features/actions/pdf-export-action";
+import { DownloadHtmlAction } from "@/components/features/actions/download-html-action";
+import { DownloadMarkdownAction } from "@/components/features/actions/download-markdown-action";
+import { DownloadWordAction } from "@/components/features/actions/download-word-action";
 import { RecentDocumentsAction } from "@/components/features/actions/recent-documents-action";
 import { SavePDFAction } from "@/components/features/actions/save-pdf-action";
 import { SettingsAction } from "@/components/features/actions/settings-action";
@@ -13,7 +15,11 @@ import { WelcomePanel } from "@/components/features/markdown/welcome-panel";
 import { PDFLivePreview } from "@/components/features/pdf/pdf-live-preview";
 import { StylePicker } from "@/components/features/pdf/style-picker";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { useLaunchedFiles } from "@/hooks/use-launched-files";
+import { deleteUnusedPictures } from "@/lib/local-images";
+import { isScrollSyncOn, setScrollSync } from "@/lib/scroll-sync";
 import { cn } from "@/lib/utils";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 import { useThemeContext } from "@/providers/theme-provider";
@@ -28,6 +34,16 @@ export function MarkdownPDFConverter() {
   const [view, setView] = useState<View>("write");
   useLaunchedFiles();
   const [pageCount, setPageCount] = useState(0);
+  const [isSynced, setIsSynced] = useState(isScrollSyncOn);
+
+  useEffect(() => {
+    void deleteUnusedPictures();
+  }, []);
+
+  const toggleSync = (checked: boolean) => {
+    setIsSynced(checked);
+    setScrollSync(checked);
+  };
 
   const wordCount = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
 
@@ -40,12 +56,14 @@ export function MarkdownPDFConverter() {
           <div className="flex flex-wrap gap-2">
             <UploadMarkdownAction />
             <RecentDocumentsAction />
+            <DownloadMarkdownAction />
+            <DownloadHtmlAction />
+            <DownloadWordAction />
             <ClearEditorAction />
           </div>
 
           <div className="flex flex-wrap gap-2">
             <SettingsAction />
-            <PDFExportAction />
             <SavePDFAction />
           </div>
         </div>
@@ -80,7 +98,14 @@ export function MarkdownPDFConverter() {
             </section>
 
             <section className={cn("min-h-0 flex-col lg:flex", view === "preview" || !canExport ? "flex" : "hidden")}>
-              <PaneTitle title="PDF preview" detail={canExport && pageCount > 0 ? plural(pageCount, "page") : undefined} />
+              <PaneTitle title="PDF preview" detail={canExport && pageCount > 0 ? plural(pageCount, "page") : undefined}>
+                {canExport && (
+                  <Label className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                    <Checkbox checked={isSynced} onCheckedChange={(checked) => toggleSync(checked === true)} />
+                    Scroll together
+                  </Label>
+                )}
+              </PaneTitle>
               {canExport && <StylePicker />}
               <div className="min-h-0 flex-1 bg-muted/50">{canExport ? <PDFLivePreview onPageCount={setPageCount} /> : <WelcomePanel />}</div>
             </section>
@@ -99,11 +124,14 @@ export function MarkdownPDFConverter() {
   );
 }
 
-function PaneTitle({ title, detail }: { title: string; detail?: string }) {
+function PaneTitle({ title, detail, children }: { title: string; detail?: string; children?: ReactNode }) {
   return (
     <div className="hidden h-9 shrink-0 items-center justify-between gap-4 border-b border-border px-4 text-xs lg:flex">
       <h2 className="font-medium">{title}</h2>
-      {detail && <span className="truncate text-muted-foreground">{detail}</span>}
+      <div className="flex min-w-0 items-center gap-4">
+        {children}
+        {detail && <span className="truncate text-muted-foreground">{detail}</span>}
+      </div>
     </div>
   );
 }

@@ -87,8 +87,8 @@ export function StyleSettings() {
   return (
     <FieldGroup className="gap-4">
       <FieldDescription>
-        Fine-tune the style picked above the preview. Picking another style replaces the fonts, accent colour, code blocks
-        and justification.
+        Fine-tune the style picked above the preview. Picking another style replaces the fonts, accent colour, code
+        blocks and justification.
       </FieldDescription>
 
       <FontSelect
@@ -97,6 +97,7 @@ export function StyleSettings() {
         value={settings.fontFamily}
         onChange={(value) => updateSetting("fontFamily", value as PDFFontFamily)}
       />
+
       <FontSelect
         id="setting-heading-font-field"
         label="Heading font"
@@ -143,30 +144,35 @@ export function StyleSettings() {
         value={settings.textSize}
         onChange={(value) => updateSetting("textSize", value)}
       />
+
       <Choice
         label="Line spacing"
         options={SPACINGS}
         value={settings.spacing}
         onChange={(value) => updateSetting("spacing", value)}
       />
+
       <Choice
         label="Paper size"
         options={PAPER_SIZES}
         value={settings.paperSize}
         onChange={(value) => updateSetting("paperSize", value)}
       />
+
       <Choice
         label="Orientation"
         options={ORIENTATIONS}
         value={settings.orientation}
         onChange={(value) => updateSetting("orientation", value)}
       />
+
       <Choice
         label="Page margins"
         options={MARGINS}
         value={settings.margins}
         onChange={(value) => updateSetting("margins", value)}
       />
+
       <Choice
         label="Code blocks"
         options={CODE_THEMES}

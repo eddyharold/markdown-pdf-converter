@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react";
 import { toast } from "sonner";
+import { extractPictures } from "@/lib/local-images";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
 const SUPPORTED_FILE = /\.(md|markdown|txt)$/i;
@@ -22,8 +23,8 @@ export function useUploadMarkdown() {
       }
 
       const reader = new FileReader();
-      reader.onload = (event) => {
-        const content = event.target?.result as string;
+      reader.onload = async (event) => {
+        const content = await extractPictures(event.target?.result as string);
         openDocument(content, file.name.replace(SUPPORTED_FILE, ""));
       };
 

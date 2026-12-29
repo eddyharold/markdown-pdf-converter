@@ -2,11 +2,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 import { accentOf } from "@/lib/document-style";
 import { StyleSettings } from "@/components/features/settings/style-settings";
-import type { CoverLayout, HeadingLevel, PaginationFormat, PaginationPosition } from "@/types/pdf";
+import type { CoverLayout, PaginationFormat, PaginationPosition, TocDepth } from "@/types/pdf";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -41,11 +40,11 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
             <TabsTrigger value="cover" className={TAB_CLASS}>
               Cover
             </TabsTrigger>
-            <TabsTrigger value="pagination" className={TAB_CLASS}>
-              Page numbers
+            <TabsTrigger value="contents" className={TAB_CLASS}>
+              Contents
             </TabsTrigger>
-            <TabsTrigger value="bookmarks" className={TAB_CLASS}>
-              Bookmarks
+            <TabsTrigger value="pagination" className={TAB_CLASS}>
+              Header &amp; footer
             </TabsTrigger>
           </TabsList>
 
@@ -215,9 +214,69 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
               </FieldGroup>
             </TabsContent>
 
+            <TabsContent value="contents" className="m-0">
+              <FieldGroup className="gap-3">
+                <FieldDescription>A list of your headings with their page numbers, before the text</FieldDescription>
+
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="setting-toc-enabled"
+                    checked={settings.toc.enabled}
+                    onCheckedChange={(checked) => updateSetting("toc", { ...settings.toc, enabled: checked === true })}
+                  />
+                  <Label htmlFor="setting-toc-enabled" className="cursor-pointer">
+                    Add a table of contents
+                  </Label>
+                </div>
+
+                {settings.toc.enabled && (
+                  <Field>
+                    <FieldLabel htmlFor="setting-toc-depth">Headings to list</FieldLabel>
+                    <Select
+                      value={`${settings.toc.depth}`}
+                      onValueChange={(value) => updateSetting("toc", { ...settings.toc, depth: Number(value) as TocDepth })}
+                    >
+                      <SelectTrigger id="setting-toc-depth">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">H1 only</SelectItem>
+                        <SelectItem value="2">H1 and H2</SelectItem>
+                        <SelectItem value="3">H1 to H3</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
+              </FieldGroup>
+            </TabsContent>
+
             <TabsContent value="pagination" className="m-0">
               <FieldGroup className="gap-3">
-                <FieldDescription>Page numbers at the bottom of each page, visible in the saved PDF</FieldDescription>
+                <FieldDescription>
+                  Shown on every page except the cover. You can write {"{title}"}, {"{author}"} or {"{date}"}.
+                </FieldDescription>
+
+                <Field>
+                  <FieldLabel htmlFor="setting-header">Header</FieldLabel>
+                  <Input
+                    id="setting-header"
+                    value={settings.header}
+                    maxLength={80}
+                    onChange={(e) => updateSetting("header", e.target.value)}
+                    placeholder="ex: {title}"
+                  />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="setting-footer">Footer</FieldLabel>
+                  <Input
+                    id="setting-footer"
+                    value={settings.footer}
+                    maxLength={80}
+                    onChange={(e) => updateSetting("footer", e.target.value)}
+                    placeholder="ex: Confidential, {date}"
+                  />
+                </Field>
 
                 <div className="flex items-center gap-2">
                   <Checkbox
@@ -297,59 +356,6 @@ export function SettingsPanel({ openSettings, setOpenSettings }: SettingsPanelPr
                       </div>
                     )}
                   </>
-                )}
-              </FieldGroup>
-            </TabsContent>
-
-            <TabsContent value="bookmarks" className="m-0">
-              <FieldGroup className="gap-3">
-                <FieldDescription>
-                  Clickable outline of the document. Only used by Quick download: with Save as PDF, your browser
-                  decides.
-                </FieldDescription>
-
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="setting-bookmark-enabled"
-                    checked={settings.bookmark.enabled}
-                    onCheckedChange={(checked: boolean | "indeterminate") =>
-                      updateSetting("bookmark", { ...settings.bookmark, enabled: checked === true })
-                    }
-                  />
-                  <Label htmlFor="setting-bookmark-enabled" className="cursor-pointer">
-                    Enable bookmarks
-                  </Label>
-                </div>
-
-                {settings.bookmark.enabled && (
-                  <Field>
-                    <FieldLabel>Heading levels to bookmark</FieldLabel>
-                    <div className="flex flex-wrap gap-2">
-                      {([1, 2, 3, 4, 5, 6] as HeadingLevel[]).map((level) => {
-                        const isSelected = settings.bookmark.levels.includes(level);
-                        return (
-                          <button
-                            key={level}
-                            type="button"
-                            onClick={() => {
-                              const newLevels = isSelected
-                                ? settings.bookmark.levels.filter((l) => l !== level)
-                                : [...settings.bookmark.levels, level].sort((a, b) => a - b);
-                              updateSetting("bookmark", { ...settings.bookmark, levels: newLevels });
-                            }}
-                            className={cn(
-                              "px-3 py-1.5 text-sm rounded-md border transition-all",
-                              isSelected
-                                ? "bg-primary text-primary-foreground border-primary"
-                                : "bg-background border-input hover:bg-accent hover:text-accent-foreground",
-                            )}
-                          >
-                            H{level}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </Field>
                 )}
               </FieldGroup>
             </TabsContent>

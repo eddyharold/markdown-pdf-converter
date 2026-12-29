@@ -25,7 +25,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           "react-vendor": ["react", "react-dom"],
-          "react-pdf": ["@react-pdf/renderer"],
           "radix-ui": [
             "@radix-ui/react-checkbox",
             "@radix-ui/react-dialog",

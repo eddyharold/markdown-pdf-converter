@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pageSize } from "@/constants/document-styles";
 import type { PreviewPages } from "@/lib/print/paginate";
+import { followEditor, registerPreview } from "@/lib/scroll-sync";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
 const UPDATE_DELAY_MS = 150;
@@ -43,6 +44,12 @@ export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
   const isVisible = size.width > 0;
 
   useEffect(() => {
+    const page = frameRef.current?.contentDocument;
+    if (!isFrameReady || !page) return;
+    return registerPreview(page, () => pagesRef.current?.headings() ?? []);
+  }, [isFrameReady]);
+
+  useEffect(() => {
     if (!isFrameReady || !isVisible) return;
 
     let isStale = false;
@@ -65,10 +72,13 @@ export function PDFLivePreview({ onPageCount }: PDFLivePreviewProps) {
         onPageCount(pages.refresh());
         scroller.scrollTop = scrollTop;
         pages.fillVisible();
+        followEditor();
         setStatus("ready");
 
         await whenSettled(page);
-        if (!isStale) onPageCount(pages.refresh());
+        if (isStale) return;
+        onPageCount(pages.refresh());
+        followEditor();
       } catch (error) {
         console.error("Error rendering preview:", error);
         if (!isStale) setStatus("failed");

@@ -1,6 +1,8 @@
 import { useCallback, type ClipboardEvent } from "react";
 import { toast } from "sonner";
+import { isPicture, useAddPictures } from "@/hooks/use-add-pictures";
 import { htmlToMarkdown } from "@/lib/html-to-markdown";
+import { insertText, onOwnLines } from "@/lib/insert-text";
 import { useMarkdownPDF } from "@/providers/markdown-pdf-provider";
 
 const LOOKS_LIKE_MARKDOWN = /^ {0,3}(#{1,6} |```)|\*\*[^\s*][^\n]*\*\*|\]\((https?:|#)/m;
@@ -9,17 +11,22 @@ const isInCodeBlock = (before: string) => (before.match(/^ {0,3}```/gm)?.length 
 
 function asBlock(markdown: string, before: string, after: string): string {
   if (!/^(#{1,6} |- |\d+\. |> |\||```|\$\$)/.test(markdown) && !markdown.includes("\n\n")) return markdown;
-  const lead = !before || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
-  const trail = !after || after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
-  return `${lead}${markdown}${trail}`;
+  return onOwnLines(markdown, before, after);
 }
 
 export function useRichPaste() {
   const { setMarkdown, startNewText } = useMarkdownPDF();
+  const addPictures = useAddPictures();
 
   return useCallback(
     (event: ClipboardEvent<HTMLTextAreaElement>) => {
       const data = event.clipboardData;
+      const pictures = Array.from(data.files).filter(isPicture);
+      if (pictures.length > 0 && !data.getData("text/plain").trim()) {
+        event.preventDefault();
+        void addPictures(pictures);
+        return;
+      }
       if (data.types.includes("vscode-editor-data")) return;
 
       const editor = event.currentTarget;
@@ -32,13 +39,7 @@ export function useRichPaste() {
       if (!converted?.markdown || converted.markdown === plain.trim()) return;
       event.preventDefault();
 
-      const insert = (text: string) => {
-        editor.focus();
-        if (!document.execCommand("insertText", false, text)) {
-          editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, "end");
-          setMarkdown(editor.value);
-        }
-      };
+      const insert = (text: string) => insertText(editor, text, setMarkdown);
 
       if (selectionStart === 0 && selectionEnd === value.length) startNewText();
       const inserted = asBlock(converted.markdown, value.slice(0, selectionStart), value.slice(selectionEnd));
@@ -64,6 +65,6 @@ export function useRichPaste() {
         duration: 8000,
       });
     },
-    [setMarkdown, startNewText],
+    [setMarkdown, startNewText, addPictures],
   );
 }

@@ -1,26 +1,22 @@
-import type { Style } from "@react-pdf/types";
 import {
   CODE_THEMES,
   DOCUMENT_STYLES,
-  MARGINS,
   SPACINGS,
   TEXT_SIZES,
   type HeadingStyle,
 } from "@/constants/document-styles";
-import { PDF_THEME } from "@/constants/pdf";
-import type { PDFSettings, PDFThemeStyle } from "@/types/pdf";
+import type { PDFSettings } from "@/types/pdf";
 
 const HEADING_COLOR = "#111827";
 const BASE_SIZES = { h1: 20, h2: 14, h3: 12, h4: 12, h5: 11, h6: 10 };
 const CODE_BLOCK_SIZE = 9;
 const INLINE_CODE_SIZE = 9.5;
-const PAGE_NUMBER_SPACE = 40;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
 export const accentOf = (settings: PDFSettings) => settings.accentColor || DOCUMENT_STYLES[settings.style].accent;
 
-function resolve(settings: PDFSettings) {
+export function resolveStyle(settings: PDFSettings) {
   const style = DOCUMENT_STYLES[settings.style];
   const { scale } = TEXT_SIZES[settings.textSize];
   const scaled = (size: number) => round(size * scale);
@@ -71,7 +67,7 @@ function headingCss(selector: string, size: number, accent: string, rules?: Head
 
 export function styleCss(settings: PDFSettings): string {
   const { size, lineHeight, paragraphSpacing, accent, code, codeBlockSize, h1, h2, h3, sizes, tableHeader } =
-    resolve(settings);
+    resolveStyle(settings);
 
   return [
     `body { font-size: ${size}pt; line-height: ${lineHeight}; }`,
@@ -88,71 +84,4 @@ export function styleCss(settings: PDFSettings): string {
     `blockquote { border-left-color: ${accent}; }`,
     tableHeader ? `th { background: ${tableHeader}; }` : "",
   ].join("\n");
-}
-
-function headingTheme(size: number, accent: string, rules?: HeadingStyle): Style {
-  if (!rules) return { fontSize: size };
-
-  const { marginTop, marginBottom, weight = 700, centered, uppercase, accented, rule } = rules;
-  return {
-    fontSize: size,
-    marginTop,
-    marginBottom,
-    color: accented ? accent : HEADING_COLOR,
-    fontWeight: weight,
-    textAlign: centered ? "center" : "left",
-    textTransform: uppercase ? "uppercase" : "none",
-    paddingBottom: rule ? 3 : 0,
-    ...(rule && { borderBottomWidth: 0.75, borderBottomColor: accent }),
-  };
-}
-
-export function styledTheme(settings: PDFSettings): PDFThemeStyle {
-  const {
-    size,
-    lineHeight,
-    paragraphSpacing,
-    accent,
-    code,
-    codeBlockSize,
-    inlineCodeSize,
-    h1,
-    h2,
-    h3,
-    sizes,
-    tableHeader,
-  } = resolve(settings);
-  const margin = MARGINS[settings.margins].points;
-  const body: Style = { fontSize: size, lineHeight };
-  const copy: Style = { ...body, textAlign: settings.justify ? "justify" : "left" };
-  const codeBlock: Style = { fontSize: codeBlockSize };
-
-  const changes: PDFThemeStyle = {
-    page: { ...body, padding: margin, paddingBottom: Math.max(margin, PAGE_NUMBER_SPACE) },
-    paragraph: { ...copy, marginBottom: paragraphSpacing },
-    listItemText: copy,
-    h1: headingTheme(sizes.h1, accent, h1),
-    h2: headingTheme(sizes.h2, accent, h2),
-    h3: headingTheme(sizes.h3, accent, h3),
-    h4: { fontSize: sizes.h4 },
-    h5: { fontSize: sizes.h5 },
-    h6: { fontSize: sizes.h6 },
-    code: { fontSize: inlineCodeSize },
-    codeBlock: {
-      ...codeBlock,
-      backgroundColor: code.background,
-      color: code.color,
-      ...(code.border && { borderWidth: 0.75, borderColor: code.border }),
-    },
-    codeText: codeBlock,
-    link: { color: accent },
-    blockquote: { borderLeftColor: accent },
-    tableHeaderRow: tableHeader ? { backgroundColor: tableHeader } : {},
-    tableHeaderCell: { fontSize: size },
-    tableBodyCell: { fontSize: size },
-  };
-
-  return Object.fromEntries(
-    Object.entries(PDF_THEME).map(([key, style]) => [key, { ...style, ...changes[key] } as Style]),
-  );
 }

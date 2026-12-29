@@ -46,4 +46,6 @@ function greet(name) {
 \`\`\`
 `;
 
-export const MARKDOWN_EDITOR_PLACEHOLDER = `Type Markdown, paste from Word or Google Docs, or drop a file anywhere on the page.`;
+export const MARKDOWN_EDITOR_ID = "markdown-editor";
+
+export const MARKDOWN_EDITOR_PLACEHOLDER = `Type Markdown, paste from Word or Google Docs, or drop a file or pictures anywhere on the page.`;

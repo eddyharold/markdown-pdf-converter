@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { toast } from "sonner";
-import { type PDFSettings, type PDFMetadata } from "@/types/pdf";
+import { type PDFSettings } from "@/types/pdf";
 import { DEFAULT_NAMES, firstHeading, toFileName } from "@/lib/document-names";
 import { forgetDocument, rememberDocument, restoreDocument, type RecentDocument } from "@/lib/recent-documents";
 import { readSavedDocument, saveDocument } from "@/lib/saved-document";
@@ -25,7 +25,6 @@ interface MarkdownPDFContextActions {
 }
 
 interface MarkdownPDFContextValue extends MarkdownPDFContextState, MarkdownPDFContextActions {
-  metadata: PDFMetadata;
   canExport: boolean;
   isSaved: boolean;
 }
@@ -122,14 +121,6 @@ export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
     [replaceDocument],
   );
 
-  const metadata = useMemo<PDFMetadata>(
-    () => ({
-      author: settings.author || undefined,
-      subject: settings.subject || undefined,
-    }),
-    [settings.author, settings.subject]
-  );
-
   const canExport = useMemo(() => markdown.trim().length > 0, [markdown]);
 
   const value = useMemo<MarkdownPDFContextValue>(
@@ -138,7 +129,6 @@ export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
 
       settings,
       customNames: { fileName: chosenSettings.fileName, title: chosenSettings.title },
-      metadata,
 
       canExport,
       isSaved,
@@ -157,7 +147,6 @@ export function MarkdownPDFProvider({ children }: MarkdownPDFProviderProps) {
       settings,
       chosenSettings.fileName,
       chosenSettings.title,
-      metadata,
       canExport,
       isSaved,
       updateSetting,

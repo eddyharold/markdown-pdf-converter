@@ -23,6 +23,11 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
             <div className="space-y-2">
               <ShortcutItem keys={shortcutLabel("u")} description="Open a file" />
               <ShortcutItem keys={shortcutLabel("e")} description="Save as PDF" />
+              <ShortcutItem keys={shortcutLabel("s")} description="Download the Markdown file" />
+              <ShortcutItem keys={shortcutLabel("b")} description="Bold" />
+              <ShortcutItem keys={shortcutLabel("i")} description="Italic" />
+              <ShortcutItem keys={shortcutLabel("k")} description="Link" />
+              <ShortcutItem keys="Tab" description="Indent a list item (Esc first to leave the editor)" />
               <ShortcutItem keys={shortcutLabel(",")} description="Settings" />
               <ShortcutItem keys="F1" description="Help" />
             </div>
@@ -51,8 +56,23 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
             <h3 className="text-sm font-semibold mb-3">Special Features</h3>
             <div className="space-y-3 text-sm text-muted-foreground">
               <div>
+                <p className="font-medium text-foreground">Contents, header and footer</p>
+                <p>Turn them on in Settings. Contents lists your headings with their page numbers.</p>
+              </div>
+              <div>
                 <p className="font-medium text-foreground">Pasting</p>
                 <p>Formatted text from Word, Google Docs or a web page is pasted as Markdown.</p>
+              </div>
+              <div>
+                <p className="font-medium text-foreground">Pictures from your computer</p>
+                <p>Paste a screenshot or drop picture files. They go where the cursor is.</p>
+              </div>
+              <div>
+                <p className="font-medium text-foreground">Downloads</p>
+                <p>
+                  The .md, .html and .docx files each carry your pictures inside. Word files use Calibri or Cambria, so
+                  their pages differ a little from the PDF.
+                </p>
               </div>
               <div>
                 <p className="font-medium text-foreground">Page Breaks</p>
@@ -90,8 +110,9 @@ export function HelpPanel({ openHelp, setOpenHelp }: HelpPanelProps) {
           <section>
             <h3 className="text-sm font-semibold mb-3">Your document</h3>
             <p className="text-sm text-muted-foreground">
-              It is never uploaded. A draft is kept in this browser so that you find it when you come back; Clear
-              removes it. Images given by a web address are loaded from their site.
+              It is never uploaded. A draft and the pictures you add are kept in this browser so that you find them when
+              you come back. Location and camera details are removed from those pictures. Images given by a web address
+              are loaded from their site.
             </p>
           </section>
 

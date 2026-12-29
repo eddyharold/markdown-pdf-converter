@@ -45,6 +45,9 @@ function dropUnknownValues(settings: PDFSettings) {
   if (!(settings.orientation in ORIENTATIONS)) settings.orientation = DEFAULT_SETTINGS.orientation;
   if (!(settings.codeTheme in CODE_THEMES)) settings.codeTheme = DEFAULT_SETTINGS.codeTheme;
   if (!/^(#[0-9a-f]{6})?$/i.test(settings.accentColor)) settings.accentColor = "";
+  if (![1, 2, 3].includes(settings.toc.depth)) settings.toc = { ...settings.toc, depth: DEFAULT_SETTINGS.toc.depth };
+  if (typeof settings.header !== "string") settings.header = "";
+  if (typeof settings.footer !== "string") settings.footer = "";
 }
 
 export function readSavedDocument(): SavedDocument {
@@ -53,9 +56,9 @@ export function readSavedDocument(): SavedDocument {
     const settings: PDFSettings = {
       ...DEFAULT_SETTINGS,
       ...saved.settings,
-      bookmark: { ...DEFAULT_SETTINGS.bookmark, ...saved.settings?.bookmark },
       cover: { ...DEFAULT_SETTINGS.cover, ...saved.settings?.cover },
       pagination: { ...DEFAULT_SETTINGS.pagination, ...saved.settings?.pagination },
+      toc: { ...DEFAULT_SETTINGS.toc, ...saved.settings?.toc },
     };
     dropUnknownValues(settings);
     const version = saved.version ?? 1;

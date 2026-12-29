@@ -1,6 +1,7 @@
 import { pageSize } from "@/constants/document-styles";
 import type { PDFSettings } from "@/types/pdf";
 import { buildPrintHtml } from "./build-print-html";
+import { numberContents, whenSettled } from "./paginate";
 
 const FRAME_ID = "print-frame";
 const LOAD_TIMEOUT_MS = 15_000;
@@ -26,7 +27,8 @@ export async function printDocument(markdown: string, settings: PDFSettings): Pr
 
   const view = frame.contentWindow;
   if (!view) throw new Error("Print view could not be created");
-  await Promise.race([view.document.fonts.ready, new Promise((resolve) => setTimeout(resolve, LOAD_TIMEOUT_MS))]);
+  await Promise.race([whenSettled(view.document), new Promise((resolve) => setTimeout(resolve, LOAD_TIMEOUT_MS))]);
+  numberContents(view.document, settings);
 
   const pageTitle = document.title;
   document.title = view.document.title;

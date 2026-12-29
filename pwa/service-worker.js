@@ -2,7 +2,7 @@
 
 const APP_CACHE = `md-to-pdf-app-${__VERSION__}`;
 const ASSET_CACHE = "md-to-pdf-fonts";
-const ASSET_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com"];
+const ASSET_HOSTS = ["cdn.jsdelivr.net"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

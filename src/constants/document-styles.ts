@@ -177,10 +177,10 @@ export const SPACINGS: Record<Spacing, { label: string; lineHeightChange: number
   relaxed: { label: "Relaxed", lineHeightChange: 0.25 },
 };
 
-export const MARGINS: Record<Margins, { label: string; x: number; y: number; points: number }> = {
-  narrow: { label: "Narrow", x: 10, y: 12, points: 28 },
-  normal: { label: "Normal", x: 15, y: 18, points: 40 },
-  wide: { label: "Wide", x: 24, y: 25, points: 64 },
+export const MARGINS: Record<Margins, { label: string; x: number; y: number }> = {
+  narrow: { label: "Narrow", x: 10, y: 12 },
+  normal: { label: "Normal", x: 15, y: 18 },
+  wide: { label: "Wide", x: 24, y: 25 },
 };
 
 export const PAPER_SIZES: Record<PaperSize, { label: string; css: string; width: number; height: number }> = {

@@ -1,5 +1,3 @@
-import type { Style } from "@react-pdf/types";
-
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type PDFFontFamily =
@@ -17,11 +15,6 @@ export type PDFFontFamily =
   | "EBGaramond"
   | "PlayfairDisplay"
   | "Times-Roman";
-
-export interface BookmarkSettings {
-  enabled: boolean;
-  levels: HeadingLevel[];
-}
 
 export type CoverLayout = "minimal" | "centered";
 
@@ -62,6 +55,13 @@ export type PaperSize = "a4" | "letter";
 export type Orientation = "portrait" | "landscape";
 export type CodeTheme = "dark" | "light";
 
+export type TocDepth = 1 | 2 | 3;
+
+export interface TocSettings {
+  enabled: boolean;
+  depth: TocDepth;
+}
+
 export interface PDFSettings {
   fileName: string;
   title: string;
@@ -78,17 +78,12 @@ export interface PDFSettings {
   orientation: Orientation;
   justify: boolean;
   codeTheme: CodeTheme;
-  bookmark: BookmarkSettings;
   cover: CoverSettings;
   pagination: PaginationSettings;
+  toc: TocSettings;
+  header: string;
+  footer: string;
 }
-
-export interface PDFMetadata {
-  author?: string;
-  subject?: string;
-}
-
-export type PDFThemeStyle = Record<string, Style>;
 
 export type SyntaxTokenType =
   | "comment"
